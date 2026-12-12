@@ -296,7 +296,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Students cannot verify or resolve reports (`403`); valid staff actions update equipment status and return `{ data }`.
   - **Tests:** Route handler tests for role restrictions and state transitions.
 
-- [ ] **T-035: F-06 — Maintenance UI & Equipment Detail Integration**
+- [x] **T-035: F-06 — Maintenance UI & Equipment Detail Integration**
   - **Goal:** Build the `/maintenance` page and wire "Report Damage" dialog into `/equipment/[id]`.
   - **Files:** `src/app/(dashboard)/maintenance/page.tsx`, `src/components/features/maintenance/DamageReportDialog.tsx`, `src/components/features/maintenance/MaintenanceTable.tsx`, `src/app/(dashboard)/equipment/[id]/page.tsx`
   - **Requirements:** Allow any logged-in user to report damage from `/equipment/[id]` or `/maintenance`; display report status badges (`PENDING_VERIFICATION`, `VERIFIED`, `IN_REPAIR`, `RESOLVED`) and Verify / Log Repair dialogs for Lab Assistants/Admins.
@@ -307,14 +307,14 @@ Stop and wait for my next instruction.
 
 ### F-07: Summary Dashboard
 
-- [ ] **T-036: F-07 — Dashboard aggregation service + unit tests**
+- [x] **T-036: F-07 — Dashboard aggregation service + unit tests**
   - **Goal:** Implement role-aware dashboard metrics and action queues.
   - **Files:** `src/server/services/dashboard.service.ts`, `tests/unit/dashboard.service.test.ts`
   - **Requirements:** Return active equipment counts (`totalAssets`, `availableCount`, `borrowedCount`, `damagedOrMaintenanceCount` excluding `isArchived = true`), `overdueCount` (using `isOverdue`), and role-aware lists (Students: their active/overdue loans & pending requests; Staff: pending borrow approvals, overdue loans, and `PENDING_VERIFICATION` damage reports).
   - **Acceptance criteria:** Archived items are excluded from active asset totals; overdue counts match `isOverdue` logic.
   - **Tests:** Unit tests verifying counts and role-specific queue filtering.
 
-- [ ] **T-037: F-07 — Dashboard API & UI**
+- [x] **T-037: F-07 — Dashboard API & UI**
   - **Goal:** Expose `GET /api/dashboard` and build the `/dashboard` page.
   - **Files:** `src/app/api/dashboard/route.ts`, `src/app/(dashboard)/dashboard/page.tsx`, `src/components/features/dashboard/StatCards.tsx`, `src/components/features/dashboard/OverdueList.tsx`, `src/components/features/dashboard/PendingQueue.tsx`
   - **Requirements:** Render KPI cards (Total Assets, Available, Borrowed, Damaged/Maintenance, Overdue Loans) and actionable quick lists with loading, empty, and error states.
@@ -422,6 +422,9 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-032 | Done | Created `src/lib/validations/maintenance.schema.ts` (`damageStatusSchema`, `verifyTargetStatusSchema`, `createDamageReportSchema`, `verifyDamageReportSchema`, `resolveDamageReportSchema`, `damageReportFilterSchema`, plus inferred types) and 6 unit tests in `tests/unit/maintenance.schema.test.ts`. `test` (170/170), `lint`, and `build` passed. |
 | 2026-12-12 | T-033 | Done | Created `src/server/services/maintenance.service.ts` (`listDamageReports`, `createDamageReport`, `verifyDamageReport`, `resolveDamageReport` enforcing `BR-07` and `BR-09`), wired default `onDamagedReturn` in `src/server/services/borrowing.service.ts` to create a `VERIFIED` `DamageReport` + `REPORT_DAMAGE` audit log atomically, and added 13 unit tests in `tests/unit/maintenance.service.test.ts`. |
 | 2026-12-12 | T-034 | Done | Added `/api/damage-reports` (`GET`/`POST`), `/api/damage-reports/[id]/verify` (`PATCH`/`POST`), and `/api/damage-reports/[id]/resolve` (`PATCH`/`POST`) with RBAC, Zod validation, and standard envelopes, plus integration tests in `tests/integration/damage-reports.route.test.ts`. `test` (187/187), `lint`, and `build` passed. |
+| 2026-12-12 | T-035 | Done | Built `DamageStatusBadge`, `DamageReportForm` (React Hook Form + Zod, `?equipmentId=` pre-selection), `MaintenanceManager` (status filters, pagination, student reporting, staff Verify/Update Status & Resolve/Restore workflows with loading/empty/error states), and `/maintenance` Server Component. |
+| 2026-12-12 | T-036 | Done | Created `src/server/services/dashboard.service.ts` (`getDashboardSummary` excluding archived assets and computing role-scoped metrics/queues with `isOverdue`) and unit tests in `tests/unit/dashboard.service.test.ts`. |
+| 2026-12-12 | T-037 | Done | Added `GET /api/dashboard` (`requireUser()`), updated `/dashboard` with live KPI stat cards, role-aware summary metrics, admin shortcuts, and Student/Staff actionable queues, plus integration test in `tests/integration/dashboard.route.test.ts`. `test` (190/190), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
