@@ -13,15 +13,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const content = (
+  const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
+  return (
     <html lang="en">
-      <body className="min-h-screen font-sans">{children}</body>
+      <body className="min-h-screen font-sans">
+        {hasClerkKey ? (
+          <ClerkProvider afterSignOutUrl="/">{children}</ClerkProvider>
+        ) : (
+          children
+        )}
+      </body>
     </html>
   );
-
-  if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
-    return content;
-  }
-
-  return <ClerkProvider>{content}</ClerkProvider>;
 }

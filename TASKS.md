@@ -432,6 +432,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-042 | Done | Audited all 25 API routes, all 10 dashboard pages, `src/lib/auth.ts`, `src/middleware.ts`, and client components (zero unprotected mutating routes, zero `any` types, zero client-exposed secrets) and codified automated regression checks in `tests/integration/security-rbac.test.ts`. `test` (208/208), `lint`, `build`, and `test:e2e` (12/12) passed. |
 | 2026-12-12 | T-043 | Done | Added root `src/app/global-error.tsx` (alongside `not-found.tsx`, `(dashboard)/error.tsx`, `(dashboard)/loading.tsx`), added keyboard skip-to-main-content link in `(dashboard)/layout.tsx`, added `Escape` close support to mobile navigation drawer in `Navbar.tsx`, and added boundary/stack-leak assertions in `tests/integration/security-rbac.test.ts`. |
 | 2026-12-12 | T-044 | Done | Created comprehensive `README.md` (MVP `F-01`–`F-09`, tech stack, roles, `BR-01`–`BR-10`, env vars, migrations/seed, test scripts, and Vercel deployment/smoke-test guide). Verified `prisma validate`, `test` (209/209), `lint`, `build`, and `playwright test` (12/12). Ready to push `main` to trigger final Vercel production deploy (`https://lab-ledger-jet.vercel.app`). |
+| 2026-12-12 | Maintenance | Done | Upgraded `@clerk/nextjs` from v6 (Core 2) to `^7.15.0` (Core 3), moved `<ClerkProvider afterSignOutUrl="/">` inside `<body>` in `src/app/layout.tsx` (preserving the build-time key guard), and verified `test`, `lint`, `build`, and `playwright test`. |
 
 ## Known Issues / Blockers
 
