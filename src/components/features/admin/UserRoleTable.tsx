@@ -292,11 +292,11 @@ export function UserRoleTable({
       </CardHeader>
 
       <CardContent>
-        {isRefreshing ? (
+        {isRefreshing && filteredUsers.length === 0 ? (
           <div
             role="status"
             aria-label="Loading users"
-            className="flex items-center justify-center gap-2 py-12 text-sm text-slate-600"
+            className="flex items-center justify-center gap-2 py-12 text-sm text-[#64748B]"
           >
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
             <span>Loading users...</span>
@@ -323,7 +323,10 @@ export function UserRoleTable({
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-[8px] border border-[#E1E6ED]">
+          <div
+            aria-busy={isRefreshing}
+            className={`overflow-x-auto rounded-[8px] border border-[#E1E6ED] transition-opacity duration-150 ${isRefreshing ? "pointer-events-none opacity-60" : "opacity-100"}`}
+          >
             <table className="w-full min-w-[720px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-[#E1E6ED] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
@@ -348,7 +351,10 @@ export function UserRoleTable({
                   const controlsDisabled = isSelf || isSaving;
 
                   return (
-                    <tr key={user.id} className="hover:bg-[#F8FAFC]">
+                    <tr
+                      key={user.id}
+                      className="transition-colors duration-150 hover:bg-[#F8FAFC]"
+                    >
                       <td className="px-3 py-2.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-[#172335]">

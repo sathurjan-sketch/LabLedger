@@ -459,10 +459,18 @@ export function EquipmentCatalog({
             </div>
 
             <div className="flex items-center gap-3">
-              <p className="text-xs text-slate-500">
-                {data.total === 0
-                  ? "0 items"
-                  : `Showing ${startIndex}–${endIndex} of ${data.total} items`}
+              <p className="inline-flex items-center gap-2 text-xs tabular-nums text-[#64748B]">
+                {isLoading ? (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin text-[#356AE6]"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span>
+                  {data.total === 0
+                    ? "0 items"
+                    : `Showing ${startIndex}–${endIndex} of ${data.total} items`}
+                </span>
               </p>
 
               <div
@@ -515,11 +523,11 @@ export function EquipmentCatalog({
         </CardHeader>
 
         <CardContent>
-          {isLoading ? (
+          {isLoading && data.items.length === 0 ? (
             <div
               role="status"
               aria-label="Loading equipment inventory"
-              className="flex items-center justify-center gap-2 py-12 text-sm text-slate-600"
+              className="flex items-center justify-center gap-2 py-12 text-sm text-[#64748B]"
             >
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
               <span>Loading equipment...</span>
@@ -552,7 +560,10 @@ export function EquipmentCatalog({
               }
             />
           ) : (
-            <>
+            <div
+              aria-busy={isLoading}
+              className={`transition-opacity duration-150 ${isLoading ? "pointer-events-none opacity-60" : "opacity-100"}`}
+            >
               {viewMode === "table" ? (
                 <div className="overflow-x-auto rounded-[8px] border border-[#E1E6ED]">
                   <table className="w-full min-w-[820px] border-collapse text-left text-sm">
@@ -585,12 +596,12 @@ export function EquipmentCatalog({
                       {data.items.map((item) => (
                         <tr
                           key={item.id}
-                          className="transition-colors hover:bg-[#F8FAFC]"
+                          className="transition-colors duration-150 hover:bg-[#F8FAFC]"
                         >
                           <td className="whitespace-nowrap px-3 py-2.5">
                             <Link
                               href={`/equipment/${item.id}`}
-                              className="font-mono text-xs font-medium text-[#356AE6] hover:underline"
+                              className="font-mono text-xs font-medium tabular-nums text-[#356AE6] hover:underline"
                             >
                               {item.assetCode}
                             </Link>
@@ -803,8 +814,8 @@ export function EquipmentCatalog({
               )}
 
               {totalPages > 1 ? (
-                <div className="mt-4 flex items-center justify-between border-t pt-4">
-                  <p className="text-xs text-slate-600">
+                <div className="mt-4 flex items-center justify-between border-t border-[#E1E6ED] pt-4">
+                  <p className="text-xs tabular-nums text-[#64748B]">
                     Page {data.page} of {totalPages}
                   </p>
                   <div className="flex items-center gap-2">
@@ -833,7 +844,7 @@ export function EquipmentCatalog({
                   </div>
                 </div>
               ) : null}
-            </>
+            </div>
           )}
         </CardContent>
       </Card>

@@ -301,8 +301,19 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
             </div>
           </div>
 
-          {hasFilters ? (
-            <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-2 text-xs tabular-nums text-[#64748B]">
+              {isLoading ? (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-[#356AE6]"
+                  aria-hidden="true"
+                />
+              ) : null}
+              <span>
+                {data.total} {data.total === 1 ? "entry" : "entries"}
+              </span>
+            </p>
+            {hasFilters ? (
               <Button
                 type="button"
                 size="sm"
@@ -311,13 +322,13 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
               >
                 Reset Filters
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </CardHeader>
 
         <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-600">
+          {isLoading && data.items.length === 0 ? (
+            <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#64748B]">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               <span>Loading audit logs...</span>
             </div>
@@ -343,7 +354,10 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
               }
             />
           ) : (
-            <div className="space-y-4">
+            <div
+              aria-busy={isLoading}
+              className={`space-y-4 transition-opacity duration-150 ${isLoading ? "pointer-events-none opacity-60" : "opacity-100"}`}
+            >
               <div className="overflow-x-auto rounded-[8px] border border-[#E1E6ED]">
                 <table className="w-full min-w-[840px] border-collapse text-left text-sm">
                   <thead>
@@ -357,7 +371,10 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
                   </thead>
                   <tbody className="divide-y divide-[#E1E6ED]/80 bg-white">
                     {data.items.map((log) => (
-                      <tr key={log.id} className="align-top hover:bg-[#F8FAFC]">
+                      <tr
+                        key={log.id}
+                        className="align-top transition-colors duration-150 hover:bg-[#F8FAFC]"
+                      >
                         <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-[#64748B]">
                           {formatTimestamp(log.createdAt)}
                         </td>

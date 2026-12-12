@@ -38,6 +38,8 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#F3F5F8] font-sans text-[#172335]">
         {hasClerkKey ? (
           <ClerkProvider
+            signInUrl="/sign-in"
+            signUpUrl="/sign-up"
             signInFallbackRedirectUrl="/dashboard"
             signUpFallbackRedirectUrl="/dashboard"
             afterSignOutUrl="/"

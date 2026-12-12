@@ -443,35 +443,49 @@ export function MaintenanceManager({
         </div>
       ) : null}
 
-      <div
-        role="tablist"
-        aria-label="Filter damage reports by status"
-        className="flex flex-wrap gap-2"
-      >
-        {STATUS_FILTER_OPTIONS.map((option) => {
-          const active = statusFilter === option.value;
-          return (
-            <Button
-              key={option.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              size="sm"
-              variant={active ? "default" : "outline"}
-              onClick={() => {
-                setStatusFilter(option.value);
-                setPage(1);
-              }}
-            >
-              {option.label}
-            </Button>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Filter damage reports by status"
+          className="flex flex-wrap gap-2"
+        >
+          {STATUS_FILTER_OPTIONS.map((option) => {
+            const active = statusFilter === option.value;
+            return (
+              <Button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                size="sm"
+                variant={active ? "default" : "outline"}
+                onClick={() => {
+                  setStatusFilter(option.value);
+                  setPage(1);
+                }}
+              >
+                {option.label}
+              </Button>
+            );
+          })}
+        </div>
+        {isLoading ? (
+          <span
+            role="status"
+            className="inline-flex items-center gap-1.5 text-xs text-[#64748B]"
+          >
+            <Loader2
+              className="h-3.5 w-3.5 animate-spin text-[#356AE6]"
+              aria-hidden="true"
+            />
+            <span>Updating...</span>
+          </span>
+        ) : null}
       </div>
 
-      {isLoading ? (
+      {isLoading && reports.length === 0 ? (
         <Card className="bg-white">
-          <CardContent className="flex items-center justify-center gap-2 py-12 text-sm text-slate-600">
+          <CardContent className="flex items-center justify-center gap-2 py-12 text-sm text-[#64748B]">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             <span>Loading damage reports...</span>
           </CardContent>
@@ -501,7 +515,10 @@ export function MaintenanceManager({
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div
+          aria-busy={isLoading}
+          className={`space-y-4 transition-opacity duration-150 ${isLoading ? "pointer-events-none opacity-60" : "opacity-100"}`}
+        >
           {reports.map((report) => {
             const isOpen = report.status !== "RESOLVED";
             const isVerifying = verifyingId === report.id;

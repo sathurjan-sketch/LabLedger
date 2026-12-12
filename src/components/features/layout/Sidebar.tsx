@@ -135,7 +135,7 @@ export function SidebarNavList({
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center justify-between gap-2 rounded-r-[6px] border-l-2 px-2.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/50",
+                "flex items-center justify-between gap-2 rounded-r-[6px] border-l-2 px-2.5 py-2 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/50",
                 active
                   ? "border-[#356AE6] bg-[#243B59] font-medium text-white"
                   : "border-transparent font-normal text-slate-300 hover:bg-[#1E324D] hover:text-white"
@@ -183,7 +183,7 @@ export function SidebarNavList({
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2.5 rounded-r-[6px] border-l-2 px-2.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/50",
+                "flex items-center gap-2.5 rounded-r-[6px] border-l-2 px-2.5 py-2 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/50",
                 active
                   ? "border-[#356AE6] bg-[#243B59] font-medium text-white"
                   : "border-transparent font-normal text-slate-300 hover:bg-[#1E324D] hover:text-white"

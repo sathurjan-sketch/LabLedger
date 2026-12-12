@@ -1,14 +1,53 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { SignUp } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
+import { AuthRedirectGuard } from "@/components/features/auth/AuthRedirectGuard";
 import { BrandLogo } from "@/components/features/layout/BrandLogo";
-import { DashboardPrefetcher } from "@/components/features/layout/DashboardPrefetcher";
+import { resolveSafePostAuthRedirect } from "@/lib/auth-redirect";
 
 export const dynamic = "force-dynamic";
 
-export default function SignUpPage() {
+interface SignUpPageProps {
+  params: Promise<{ "sign-up"?: string[] }>;
+  searchParams: Promise<{ redirect_url?: string }>;
+}
+
+export default async function SignUpPage({
+  params,
+  searchParams,
+}: SignUpPageProps) {
+  const [resolvedParams, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const isRootSignUpPath = !resolvedParams["sign-up"]?.length;
+
+  let signedInRedirectTarget: string | null = null;
+  if (isRootSignUpPath && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+    try {
+      const { userId } = await auth();
+      if (userId) {
+        const appOrigin = process.env.NEXT_PUBLIC_APP_URL
+          ? new URL(process.env.NEXT_PUBLIC_APP_URL).origin
+          : undefined;
+        signedInRedirectTarget = resolveSafePostAuthRedirect(
+          resolvedSearchParams.redirect_url,
+          appOrigin
+        );
+      }
+    } catch {
+      signedInRedirectTarget = null;
+    }
+  }
+
+  if (signedInRedirectTarget) {
+    redirect(signedInRedirectTarget);
+  }
+
   return (
     <main className="ll-tech-grid flex min-h-screen flex-col items-center justify-center gap-5 bg-[#F3F5F8] px-4 py-8">
-      <DashboardPrefetcher />
+      <AuthRedirectGuard />
       <div className="flex flex-col items-center gap-1.5 text-center">
         <Link
           href="/"
@@ -20,7 +59,12 @@ export default function SignUpPage() {
           Engineering Laboratory Asset Operations
         </p>
       </div>
-      <SignUp fallbackRedirectUrl="/dashboard" signInUrl="/sign-in" />
+      <SignUp
+        path="/sign-up"
+        routing="path"
+        signInUrl="/sign-in"
+        fallbackRedirectUrl="/dashboard"
+      />
     </main>
   );
 }

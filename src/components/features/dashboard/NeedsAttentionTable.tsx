@@ -123,12 +123,12 @@ export function NeedsAttentionTable({
                 return (
                   <tr
                     key={item.id}
-                    className="transition-colors hover:bg-slate-50/80"
+                    className="transition-colors duration-150 hover:bg-slate-50/80"
                   >
                     <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
                       <Link
                         href={`/equipment/${item.equipment.id}`}
-                        className="font-mono text-xs font-medium text-[#356AE6] hover:underline"
+                        className="font-mono text-xs font-medium tabular-nums text-[#356AE6] hover:underline"
                       >
                         {item.equipment.assetCode}
                       </Link>

@@ -482,18 +482,26 @@ export function BorrowingManager({
               ) : null}
             </div>
 
-            <p className="text-xs text-slate-500">
-              {data.total} {data.total === 1 ? "request" : "requests"}
+            <p className="inline-flex items-center gap-2 text-xs tabular-nums text-[#64748B]">
+              {isLoading ? (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-[#356AE6]"
+                  aria-hidden="true"
+                />
+              ) : null}
+              <span>
+                {data.total} {data.total === 1 ? "request" : "requests"}
+              </span>
             </p>
           </div>
         </CardHeader>
 
         <CardContent>
-          {isLoading ? (
+          {isLoading && data.items.length === 0 ? (
             <div
               role="status"
               aria-label="Loading borrow requests"
-              className="flex items-center justify-center gap-2 py-12 text-sm text-slate-600"
+              className="flex items-center justify-center gap-2 py-12 text-sm text-[#64748B]"
             >
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
               <span>Loading borrow requests...</span>
@@ -513,7 +521,10 @@ export function BorrowingManager({
               }
             />
           ) : (
-            <div className="space-y-4">
+            <div
+              aria-busy={isLoading}
+              className={`space-y-4 transition-opacity duration-150 ${isLoading ? "pointer-events-none opacity-60" : "opacity-100"}`}
+            >
               {data.items.map((item) => {
                 const isOwner = item.studentId === currentUserId;
                 const isBusy = busyId === item.id;

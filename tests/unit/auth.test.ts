@@ -11,6 +11,7 @@ import {
   hasRequiredRole,
   UnauthorizedError,
 } from "@/lib/auth";
+import { resolveSafePostAuthRedirect } from "@/lib/auth-redirect";
 
 function makeUser(overrides: Partial<User> = {}): User {
   const now = new Date("2026-12-12T00:00:00.000Z");
@@ -177,6 +178,48 @@ describe("requireRole", () => {
 
     await expect(requireRole("STUDENT")).rejects.toBeInstanceOf(
       UnauthorizedError
+    );
+  });
+});
+
+describe("resolveSafePostAuthRedirect", () => {
+  it("defaults to /dashboard when redirect_url is absent, root, or an auth route", () => {
+    expect(resolveSafePostAuthRedirect(null)).toBe("/dashboard");
+    expect(resolveSafePostAuthRedirect(undefined)).toBe("/dashboard");
+    expect(resolveSafePostAuthRedirect("")).toBe("/dashboard");
+    expect(resolveSafePostAuthRedirect("/")).toBe("/dashboard");
+    expect(resolveSafePostAuthRedirect("/sign-in")).toBe("/dashboard");
+    expect(resolveSafePostAuthRedirect("/sign-in/factor-one")).toBe("/dashboard");
+    expect(resolveSafePostAuthRedirect("/sign-up")).toBe("/dashboard");
+  });
+
+  it("preserves safe internal deep-links such as QR equipment scans", () => {
+    expect(resolveSafePostAuthRedirect("/equipment/clx123")).toBe(
+      "/equipment/clx123"
+    );
+    expect(
+      resolveSafePostAuthRedirect("/borrowings?equipmentId=clx123")
+    ).toBe("/borrowings?equipmentId=clx123");
+    expect(
+      resolveSafePostAuthRedirect(
+        "https://lab-ledger-jet.vercel.app/equipment/clx123",
+        "https://lab-ledger-jet.vercel.app"
+      )
+    ).toBe("/equipment/clx123");
+  });
+
+  it("blocks protocol-relative and external open-redirect URLs", () => {
+    expect(resolveSafePostAuthRedirect("//evil.example/phish")).toBe(
+      "/dashboard"
+    );
+    expect(
+      resolveSafePostAuthRedirect(
+        "https://evil.example/equipment/1",
+        "https://lab-ledger-jet.vercel.app"
+      )
+    ).toBe("/dashboard");
+    expect(resolveSafePostAuthRedirect("javascript:alert(1)")).toBe(
+      "/dashboard"
     );
   });
 });
