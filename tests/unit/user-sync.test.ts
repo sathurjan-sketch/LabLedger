@@ -10,7 +10,9 @@ import {
   extractSyncInputFromClerkUser,
   ForbiddenError,
 } from "@/lib/auth";
+import { NotFoundError } from "@/lib/errors";
 import {
+  promoteUserToAdminByEmail,
   syncClerkUser,
   type UserSyncDbClient,
   type UserSyncTransactionClient,
@@ -105,11 +107,41 @@ function createInMemorySyncClient(initialUsers: User[] = []): InMemoryStore {
     return created;
   };
 
+  const findFirst = async (args: {
+    where?: { email?: string | { equals: string; mode?: string } };
+  }): Promise<User | null> => {
+    const emailFilter = args.where?.email;
+    if (typeof emailFilter === "string") {
+      return users.find((u) => u.email === emailFilter) ?? null;
+    }
+    if (emailFilter && typeof emailFilter === "object") {
+      const target = emailFilter.equals.toLowerCase();
+      return users.find((u) => u.email.toLowerCase() === target) ?? null;
+    }
+    return null;
+  };
+
+  const updateUser = async (args: {
+    where: { id: string };
+    data: Partial<Pick<User, "role" | "isActive" | "name">>;
+  }): Promise<User> => {
+    const idx = users.findIndex((u) => u.id === args.where.id);
+    const updated: User = {
+      ...users[idx]!,
+      ...args.data,
+      updatedAt: new Date("2026-12-12T01:00:00.000Z"),
+    };
+    users[idx] = updated;
+    return updated;
+  };
+
   const txClient = {
     user: {
       findUnique,
+      findFirst,
       count,
       create: createUser,
+      update: updateUser,
     },
     auditLog: {
       create: createAuditLog,
@@ -267,6 +299,132 @@ describe("syncClerkUser (BR-01 & BR-09)", () => {
 
     expect(user.role).toBe("STUDENT");
     expect(store.auditLogs).toHaveLength(0);
+  });
+
+  it("promotes an existing active STUDENT to ADMIN on sign-in when 0 admins exist and email matches INITIAL_ADMIN_EMAIL", async () => {
+    const existingStudent: User = {
+      id: "user_existing_student",
+      clerkId: "clerk_existing_student",
+      email: "owner@gmail.com",
+      name: "Lab Owner",
+      role: "STUDENT",
+      isActive: true,
+      createdAt: new Date("2026-12-10T00:00:00.000Z"),
+      updatedAt: new Date("2026-12-10T00:00:00.000Z"),
+    };
+    const store = createInMemorySyncClient([existingStudent]);
+
+    const promoted = await syncClerkUser(
+      {
+        clerkId: "clerk_existing_student",
+        email: "Owner@Gmail.com",
+        name: "Lab Owner",
+        emailVerified: true,
+      },
+      {
+        client: store.client,
+        initialAdminEmail: "  owner@gmail.com ",
+      }
+    );
+
+    expect(promoted.role).toBe("ADMIN");
+    expect(promoted.isActive).toBe(true);
+    expect(store.users).toHaveLength(1);
+    expect(store.users[0]?.role).toBe("ADMIN");
+    expect(store.auditLogs).toHaveLength(1);
+    expect(store.auditLogs[0]).toMatchObject({
+      actorId: existingStudent.id,
+      action: "BOOTSTRAP_ADMIN",
+      entityType: "User",
+      entityId: existingStudent.id,
+      metadata: {
+        email: "owner@gmail.com",
+        promotedExisting: true,
+      },
+    });
+  });
+
+  it("does NOT promote an existing STUDENT when another ADMIN already exists", async () => {
+    const existingAdmin: User = {
+      id: "user_admin_1",
+      clerkId: "clerk_admin_1",
+      email: "first@uni.edu",
+      name: "First Admin",
+      role: "ADMIN",
+      isActive: true,
+      createdAt: new Date("2026-12-10T00:00:00.000Z"),
+      updatedAt: new Date("2026-12-10T00:00:00.000Z"),
+    };
+    const existingStudent: User = {
+      id: "user_student_2",
+      clerkId: "clerk_student_2",
+      email: "owner@gmail.com",
+      name: "Student Two",
+      role: "STUDENT",
+      isActive: true,
+      createdAt: new Date("2026-12-11T00:00:00.000Z"),
+      updatedAt: new Date("2026-12-11T00:00:00.000Z"),
+    };
+    const store = createInMemorySyncClient([existingAdmin, existingStudent]);
+
+    const result = await syncClerkUser(
+      {
+        clerkId: "clerk_student_2",
+        email: "owner@gmail.com",
+        name: "Student Two",
+        emailVerified: true,
+      },
+      {
+        client: store.client,
+        initialAdminEmail: "owner@gmail.com",
+      }
+    );
+
+    expect(result.role).toBe("STUDENT");
+    expect(store.auditLogs).toHaveLength(0);
+  });
+});
+
+describe("promoteUserToAdminByEmail", () => {
+  it("promotes an existing user by case-insensitive email, activates them, and records BOOTSTRAP_ADMIN audit log", async () => {
+    const existingStudent: User = {
+      id: "user_cli_1",
+      clerkId: "clerk_cli_1",
+      email: "lab.owner@gmail.com",
+      name: "Lab Owner",
+      role: "STUDENT",
+      isActive: false,
+      createdAt: new Date("2026-12-10T00:00:00.000Z"),
+      updatedAt: new Date("2026-12-10T00:00:00.000Z"),
+    };
+    const store = createInMemorySyncClient([existingStudent]);
+
+    const promoted = await promoteUserToAdminByEmail(
+      "  LAB.OWNER@gmail.com ",
+      store.client
+    );
+
+    expect(promoted.role).toBe("ADMIN");
+    expect(promoted.isActive).toBe(true);
+    expect(store.auditLogs).toHaveLength(1);
+    expect(store.auditLogs[0]).toMatchObject({
+      actorId: existingStudent.id,
+      action: "BOOTSTRAP_ADMIN",
+      entityType: "User",
+      entityId: existingStudent.id,
+      metadata: {
+        email: "lab.owner@gmail.com",
+        promotedExisting: true,
+      },
+    });
+  });
+
+  it("throws NotFoundError when no user matches the provided email", async () => {
+    const store = createInMemorySyncClient();
+
+    await expect(
+      promoteUserToAdminByEmail("missing@gmail.com", store.client)
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 

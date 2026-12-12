@@ -67,17 +67,60 @@ export async function syncClerkUser(
   const client: UserSyncDbClient = options.client ?? db;
   const normalizedEmail = normalizeEmail(input.email);
   const normalizedName = input.name.trim() || normalizedEmail;
+  const configuredAdminEmail = normalizeEmail(
+    options.initialAdminEmail ?? process.env.INITIAL_ADMIN_EMAIL ?? ""
+  );
+  const matchesInitialAdmin =
+    input.emailVerified !== false &&
+    configuredAdminEmail.length > 0 &&
+    normalizedEmail === configuredAdminEmail;
 
   const existing = await client.user.findUnique({
     where: { clerkId: input.clerkId },
   });
   if (existing) {
+    if (
+      existing.role !== "ADMIN" &&
+      existing.isActive &&
+      matchesInitialAdmin
+    ) {
+      return client.$transaction(async (tx) => {
+        const current = await tx.user.findUnique({
+          where: { id: existing.id },
+        });
+        if (!current || current.role === "ADMIN" || !current.isActive) {
+          return current ?? existing;
+        }
+
+        const existingAdminCount = await tx.user.count({
+          where: { role: "ADMIN" },
+        });
+        if (existingAdminCount > 0) {
+          return current;
+        }
+
+        const promotedUser = await tx.user.update({
+          where: { id: current.id },
+          data: { role: "ADMIN" },
+        });
+
+        await recordAuditLog(tx, {
+          actorId: promotedUser.id,
+          action: "BOOTSTRAP_ADMIN",
+          entityType: "User",
+          entityId: promotedUser.id,
+          metadata: {
+            email: promotedUser.email,
+            promotedExisting: true,
+          },
+        });
+
+        return promotedUser;
+      });
+    }
+
     return existing;
   }
-
-  const configuredAdminEmail = normalizeEmail(
-    options.initialAdminEmail ?? process.env.INITIAL_ADMIN_EMAIL ?? ""
-  );
 
   try {
     return await client.$transaction(async (tx) => {
@@ -85,17 +128,41 @@ export async function syncClerkUser(
         where: { clerkId: input.clerkId },
       });
       if (existingInTx) {
+        if (
+          existingInTx.role !== "ADMIN" &&
+          existingInTx.isActive &&
+          matchesInitialAdmin
+        ) {
+          const existingAdminCount = await tx.user.count({
+            where: { role: "ADMIN" },
+          });
+          if (existingAdminCount === 0) {
+            const promotedUser = await tx.user.update({
+              where: { id: existingInTx.id },
+              data: { role: "ADMIN" },
+            });
+
+            await recordAuditLog(tx, {
+              actorId: promotedUser.id,
+              action: "BOOTSTRAP_ADMIN",
+              entityType: "User",
+              entityId: promotedUser.id,
+              metadata: {
+                email: promotedUser.email,
+                promotedExisting: true,
+              },
+            });
+
+            return promotedUser;
+          }
+        }
         return existingInTx;
       }
 
       let role: Role = "STUDENT";
       let bootstrappedAdmin = false;
 
-      if (
-        input.emailVerified !== false &&
-        configuredAdminEmail.length > 0 &&
-        normalizedEmail === configuredAdminEmail
-      ) {
+      if (matchesInitialAdmin) {
         const existingAdminCount = await tx.user.count({
           where: { role: "ADMIN" },
         });
@@ -140,6 +207,47 @@ export async function syncClerkUser(
     }
     throw error;
   }
+}
+
+export async function promoteUserToAdminByEmail(
+  email: string,
+  client: Pick<UserServiceDbClient, "$transaction"> = db
+): Promise<User> {
+  const normalizedTarget = normalizeEmail(email);
+
+  return client.$transaction(async (tx) => {
+    const existing = await tx.user.findFirst({
+      where: {
+        email: { equals: normalizedTarget, mode: "insensitive" },
+      },
+    });
+    if (!existing) {
+      throw new NotFoundError(
+        `No user found with email "${normalizedTarget}". Sign in once first so the account is synced.`
+      );
+    }
+
+    const promotedUser = await tx.user.update({
+      where: { id: existing.id },
+      data: {
+        role: "ADMIN",
+        isActive: true,
+      },
+    });
+
+    await recordAuditLog(tx, {
+      actorId: promotedUser.id,
+      action: "BOOTSTRAP_ADMIN",
+      entityType: "User",
+      entityId: promotedUser.id,
+      metadata: {
+        email: promotedUser.email,
+        promotedExisting: true,
+      },
+    });
+
+    return promotedUser;
+  });
 }
 
 export async function updateOwnProfile(

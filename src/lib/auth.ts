@@ -82,6 +82,20 @@ export function createAuthHelpers(deps: AuthDependencies) {
 
     const existing = await deps.findUserByClerkId(clerkId);
     if (existing) {
+      const configuredAdminEmail = (process.env.INITIAL_ADMIN_EMAIL ?? "")
+        .trim()
+        .toLowerCase();
+      const shouldCheckAdminBootstrap =
+        existing.role !== "ADMIN" &&
+        existing.isActive &&
+        configuredAdminEmail.length > 0 &&
+        existing.email.trim().toLowerCase() === configuredAdminEmail &&
+        Boolean(deps.syncMissingUser);
+
+      if (shouldCheckAdminBootstrap && deps.syncMissingUser) {
+        return (await deps.syncMissingUser(clerkId)) ?? existing;
+      }
+
       return existing;
     }
 
