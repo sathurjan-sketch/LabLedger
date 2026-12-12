@@ -55,6 +55,7 @@ export type BorrowingTransactionClient = Pick<
   Prisma.TransactionClient,
   "borrowRequest" | "equipment"
 > &
+  Partial<Pick<Prisma.TransactionClient, "damageReport">> &
   AuditDbClient;
 
 export interface BorrowingDbClient {
@@ -441,6 +442,42 @@ export async function issueBorrowRequest(
   });
 }
 
+async function defaultOnDamagedReturn(
+  tx: BorrowingTransactionClient,
+  params: {
+    equipmentId: string;
+    reportedById: string;
+    verifiedById: string;
+    description: string;
+  }
+): Promise<void> {
+  if (!tx.damageReport) {
+    return;
+  }
+
+  const report = await tx.damageReport.create({
+    data: {
+      equipmentId: params.equipmentId,
+      reportedById: params.reportedById,
+      verifiedById: params.verifiedById,
+      description: params.description,
+      status: "VERIFIED",
+    },
+  });
+
+  await recordAuditLog(tx, {
+    actorId: params.verifiedById,
+    action: "REPORT_DAMAGE",
+    entityType: "DamageReport",
+    entityId: report.id,
+    metadata: {
+      equipmentId: params.equipmentId,
+      status: report.status,
+      source: "DAMAGED_RETURN",
+    },
+  });
+}
+
 export async function returnBorrowRequest(
   staffId: string,
   requestId: string,
@@ -484,12 +521,10 @@ export async function returnBorrowRequest(
       include: BORROW_INCLUDE,
     });
 
-    if (
-      input.returnCondition === "DAMAGED" &&
-      options.onDamagedReturn &&
-      normalizedNotes
-    ) {
-      await options.onDamagedReturn(tx, {
+    if (input.returnCondition === "DAMAGED" && normalizedNotes) {
+      const handleDamagedReturn =
+        options.onDamagedReturn ?? defaultOnDamagedReturn;
+      await handleDamagedReturn(tx, {
         equipmentId: existing.equipmentId,
         reportedById: existing.studentId,
         verifiedById: staffId,

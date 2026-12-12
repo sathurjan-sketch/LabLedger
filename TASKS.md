@@ -282,14 +282,14 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Enforces description/repair note lengths and allowed target statuses.
   - **Tests:** Unit tests in `tests/unit/maintenance.schema.test.ts`.
 
-- [ ] **T-033: F-06 — Maintenance service + unit tests**
+- [x] **T-033: F-06 — Maintenance service + unit tests**
   - **Goal:** Implement damage reporting, staff verification, and repair resolution workflows.
   - **Files:** `src/server/services/maintenance.service.ts`, `tests/unit/maintenance.service.test.ts`
   - **Requirements:** Enforce `BR-07` (Student report creates `PENDING_VERIFICATION` without changing equipment status; `LAB_ASSISTANT`+ `verifyDamageReport` sets report to `VERIFIED`/`IN_REPAIR` and updates equipment status to `DAMAGED` or `IN_MAINTENANCE`; `resolveDamageReport` sets report to `RESOLVED`, sets `resolvedAt`, and restores equipment status to `AVAILABLE` if no other open verified reports exist) and `BR-09` (audit log on every step).
   - **Acceptance criteria:** Equipment status remains unchanged on Student report until verified by staff; resolving restores `AVAILABLE`.
   - **Tests:** Unit tests covering `BR-07` and `BR-09`.
 
-- [ ] **T-034: F-06 — Maintenance API Route Handlers**
+- [x] **T-034: F-06 — Maintenance API Route Handlers**
   - **Goal:** Create REST endpoints for damage reporting, verification, and repair resolution.
   - **Files:** `src/app/api/damage-reports/route.ts`, `src/app/api/damage-reports/[id]/verify/route.ts`, `src/app/api/damage-reports/[id]/resolve/route.ts`
   - **Requirements:** `GET /api/damage-reports` (Students see own; Staff see all); `POST /api/damage-reports` (`STUDENT`+); `POST verify` and `POST resolve` (`LAB_ASSISTANT`+).
@@ -420,6 +420,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-030 | Done | Built `BorrowStatusBadge` (with dynamic `Overdue` badge), `BorrowRequestForm` (pre-selecting `?equipmentId=` from `/equipment/[id]`), `BorrowingManager` (status/overdue filters, pagination, cancel, approve/reject, issue, and return inspection workflows), and `/borrowings` page. `test` (164/164), `lint`, and `build` passed. |
 | 2026-12-12 | T-031 | Done | Added `DamageStatus` (`PENDING_VERIFICATION`, `VERIFIED`, `IN_REPAIR`, `RESOLVED`) and `DamageReport` (`equipment`, `reportedBy`, `verifiedBy` relations and indexes `[equipmentId, status]`, `[status]` per `ARCHITECTURE.md`) to `prisma/schema.prisma`, applied non-destructive migration `20261212130000_add_damage_reports` (`Database schema is up to date!`), and wired `BR-08` `countDamageReportsByEquipment` in `equipment.service.ts` to `tx.damageReport.count(...)`. |
 | 2026-12-12 | T-032 | Done | Created `src/lib/validations/maintenance.schema.ts` (`damageStatusSchema`, `verifyTargetStatusSchema`, `createDamageReportSchema`, `verifyDamageReportSchema`, `resolveDamageReportSchema`, `damageReportFilterSchema`, plus inferred types) and 6 unit tests in `tests/unit/maintenance.schema.test.ts`. `test` (170/170), `lint`, and `build` passed. |
+| 2026-12-12 | T-033 | Done | Created `src/server/services/maintenance.service.ts` (`listDamageReports`, `createDamageReport`, `verifyDamageReport`, `resolveDamageReport` enforcing `BR-07` and `BR-09`), wired default `onDamagedReturn` in `src/server/services/borrowing.service.ts` to create a `VERIFIED` `DamageReport` + `REPORT_DAMAGE` audit log atomically, and added 13 unit tests in `tests/unit/maintenance.service.test.ts`. |
+| 2026-12-12 | T-034 | Done | Added `/api/damage-reports` (`GET`/`POST`), `/api/damage-reports/[id]/verify` (`PATCH`/`POST`), and `/api/damage-reports/[id]/resolve` (`PATCH`/`POST`) with RBAC, Zod validation, and standard envelopes, plus integration tests in `tests/integration/damage-reports.route.test.ts`. `test` (187/187), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
