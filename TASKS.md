@@ -194,7 +194,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Proper RBAC enforced on every method; returns `{ data }` / `{ error }`.
   - **Tests:** Route handler tests for role permissions and validation.
 
-- [ ] **T-023: F-03 — Equipment Inventory UI pages**
+- [x] **T-023: F-03 — Equipment Inventory UI pages**
   - **Goal:** Build the inventory list page, add-equipment page, and equipment detail page.
   - **Files:** `src/app/(dashboard)/equipment/page.tsx`, `src/app/(dashboard)/equipment/new/page.tsx`, `src/app/(dashboard)/equipment/[id]/page.tsx`, `src/components/features/equipment/EquipmentTable.tsx`, `src/components/features/equipment/EquipmentForm.tsx`
   - **Requirements:** Search by name/assetCode/serial, filter by status/category/location (plus archived toggle for staff); mobile-first detail page `/equipment/[id]` displaying status badge, specs, location, and role-appropriate action buttons (Edit, Archive/Restore, Delete for staff/admin; Borrow & Report Damage placeholders wired in F-05/F-06).
@@ -205,7 +205,7 @@ Stop and wait for my next instruction.
 
 ### F-04: Unique QR Code System
 
-- [ ] **T-024: F-04 — On-demand QR code service + unit tests**
+- [x] **T-024: F-04 — On-demand QR code service + unit tests**
   - **Goal:** Generate unique QR codes on demand from `NEXT_PUBLIC_APP_URL` and permanent equipment ID.
   - **Files:** `src/server/services/qr.service.ts`, `tests/unit/qr.service.test.ts`
   - **Requirements:** Verify the equipment exists (`NotFoundError` if missing), construct `${NEXT_PUBLIC_APP_URL}/equipment/${equipment.id}`, and generate both an SVG string and PNG data URL on demand using `qrcode` without writing image files to disk.
@@ -410,6 +410,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-020 | Done | Created `src/lib/validations/equipment.schema.ts` (`createEquipmentSchema`, `updateEquipmentSchema` blocking manual `BORROWED`, `archiveEquipmentSchema`, `equipmentFilterSchema`) and 8 unit tests in `tests/unit/equipment.schema.test.ts`. `test` (117/117), `lint`, and `build` passed. |
 | 2026-12-12 | T-021 | Done | Created on-demand QR generator `src/lib/qr.ts` + 3 unit tests (`tests/unit/qr.test.ts`), and `src/server/services/equipment.service.ts` (`listEquipment`, `getEquipmentById`, `createEquipment`, `updateEquipment`, `archiveEquipment`, `deleteEquipment` with `BR-02`/`BR-08`/`BR-09`) + 8 unit tests (`tests/unit/equipment.service.test.ts`). |
 | 2026-12-12 | T-022 | Done | Added `/api/equipment`, `/api/equipment/[id]`, `/api/equipment/[id]/archive` (`PATCH`/`POST`), and `/api/equipment/[id]/qr` route handlers enforcing `STUDENT`/`LAB_ASSISTANT`/`ADMIN` RBAC, plus 10 integration tests in `tests/integration/equipment.route.test.ts`. `test` (138/138), `lint`, and `build` passed. |
+| 2026-12-12 | T-023 | Done | Built `EquipmentStatusBadge`, `EquipmentForm` (create/edit with Zod + React Hook Form, blocking manual `BORROWED` edits), `EquipmentCatalog` (search/status/category/location filters, pagination, staff-only archived toggle & Add Equipment form), and `/equipment` page. |
+| 2026-12-12 | T-024 | Done | Built `EquipmentQrCard` (PNG download + print label), `EquipmentDetailActions` (Request Borrow/Report Damage quick links, `LAB_ASSISTANT`+ edit panel, `ADMIN` archive/restore with `BR-02` guard), and `/equipment/[id]` detail page. `test` (138/138), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 

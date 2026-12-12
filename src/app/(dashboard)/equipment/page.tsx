@@ -1,0 +1,84 @@
+import { redirect } from "next/navigation";
+import {
+  EquipmentCatalog,
+  type SerializedEquipmentList,
+} from "@/components/features/equipment/EquipmentCatalog";
+import type { TaxonomySelectOption } from "@/components/features/equipment/EquipmentForm";
+import { requireUser } from "@/lib/auth";
+import { UnauthorizedError } from "@/lib/errors";
+import { listEquipment } from "@/server/services/equipment.service";
+import {
+  listCategories,
+  listLocations,
+} from "@/server/services/taxonomy.service";
+
+export const dynamic = "force-dynamic";
+
+export default async function EquipmentPage() {
+  let user;
+  try {
+    user = await requireUser();
+  } catch (error: unknown) {
+    if (error instanceof UnauthorizedError) {
+      redirect("/sign-in");
+    }
+    throw error;
+  }
+
+  const [equipmentResult, categories, locations] = await Promise.all([
+    listEquipment({ page: 1, pageSize: 20, includeArchived: false }),
+    listCategories(),
+    listLocations(),
+  ]);
+
+  const initialData: SerializedEquipmentList = {
+    total: equipmentResult.total,
+    page: equipmentResult.page,
+    pageSize: equipmentResult.pageSize,
+    items: equipmentResult.items.map((item) => ({
+      id: item.id,
+      assetCode: item.assetCode,
+      name: item.name,
+      serialNumber: item.serialNumber,
+      description: item.description,
+      status: item.status,
+      isArchived: item.isArchived,
+      categoryId: item.categoryId,
+      locationId: item.locationId,
+      createdAt: item.createdAt.toISOString(),
+      updatedAt: item.updatedAt.toISOString(),
+      category: {
+        id: item.category.id,
+        name: item.category.name,
+        description: item.category.description,
+      },
+      location: {
+        id: item.location.id,
+        name: item.location.name,
+        building: item.location.building,
+        room: item.location.room,
+      },
+    })),
+  };
+
+  const categoryOptions: TaxonomySelectOption[] = categories.map((c) => ({
+    id: c.id,
+    name: c.name,
+  }));
+
+  const locationOptions: TaxonomySelectOption[] = locations.map((l) => ({
+    id: l.id,
+    name: l.name,
+  }));
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <EquipmentCatalog
+        initialData={initialData}
+        categories={categoryOptions}
+        locations={locationOptions}
+        userRole={user.role}
+      />
+    </div>
+  );
+}
