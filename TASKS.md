@@ -134,14 +134,14 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Migration applies cleanly without errors.
   - **Tests:** `npx prisma migrate status`.
 
-- [ ] **T-015: F-02 — Taxonomy Zod validation schemas**
+- [x] **T-015: F-02 — Taxonomy Zod validation schemas**
   - **Goal:** Create Zod schemas for creating and updating categories and lab locations.
   - **Files:** `src/lib/validations/taxonomy.schema.ts`, `tests/unit/taxonomy.schema.test.ts`
   - **Requirements:** Define `createCategorySchema`, `updateCategorySchema`, `createLocationSchema`, and `updateLocationSchema`.
   - **Acceptance criteria:** Trims whitespace and rejects blank or oversized names.
   - **Tests:** Unit tests in `tests/unit/taxonomy.schema.test.ts`.
 
-- [ ] **T-016: F-02 — Taxonomy service + unit tests**
+- [x] **T-016: F-02 — Taxonomy service + unit tests**
   - **Goal:** Implement CRUD operations for categories and locations with delete guards and audit logging.
   - **Files:** `src/server/services/taxonomy.service.ts`, `tests/unit/taxonomy.service.test.ts`
   - **Requirements:** Enforce unique names (`409 ConflictError` on duplicate), `BR-08` (block deletion if any equipment references the category/location), and `BR-09` (audit log on create/update/delete).
@@ -402,6 +402,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-012 | Done | Added `GET/PATCH /api/users/me`, `GET /api/users` (`ADMIN`), and `PATCH /api/users/[id]` (`ADMIN`) route handlers with Zod validation and standard response envelopes, plus 12 integration tests in `tests/integration/users.route.test.ts`. `test` (77/77), `lint`, and `build` passed. |
 | 2026-12-12 | T-013 | Done | Installed `react-hook-form` and `@hookform/resolvers`, created `ProfileForm`, `/profile` page, `UserRoleTable` (search/role/status filters, role/activation updates, `BR-10` self-modification disable, loading/empty/error states), and `/admin/users` page. `test` (77/77), `lint`, and `build` passed. |
 | 2026-12-12 | T-014 | Done | Added `Category` and `Location` models to `prisma/schema.prisma`, created and applied non-destructive migration `20261212111500_add_category_location`. `prisma validate`, `prisma generate`, `prisma migrate status`, and `prisma migrate diff` verified up to date with zero drift. |
+| 2026-12-12 | T-015 | Done | Created `src/lib/validations/taxonomy.schema.ts` (`createCategorySchema`, `updateCategorySchema`, `createLocationSchema`, `updateLocationSchema` + inferred types) and 8 unit tests in `tests/unit/taxonomy.schema.test.ts`. `test`, `lint`, and `build` passed. |
+| 2026-12-12 | T-016 | Done | Implemented transactional CRUD services in `src/server/services/taxonomy.service.ts` for categories and locations with duplicate checks (`409`), `404` checks, `BR-08` delete guards (+ `P2003`), and `BR-09` audit logs, plus 16 unit tests in `tests/unit/taxonomy.service.test.ts`. `test` (101/101), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
