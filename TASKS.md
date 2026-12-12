@@ -109,7 +109,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Admin can promote/demote or deactivate other users with audit logs; self-modification throws `ForbiddenError` or `ConflictError`.
   - **Tests:** Unit tests for `BR-09` and `BR-10`.
 
-- [ ] **T-012: F-01 — User API Route Handlers**
+- [x] **T-012: F-01 — User API Route Handlers**
   - **Goal:** Expose REST endpoints for current user profile and admin user management.
   - **Files:** `src/app/api/users/me/route.ts`, `src/app/api/users/route.ts`, `src/app/api/users/[id]/route.ts`
   - **Requirements:** `GET/PATCH /api/users/me` (`STUDENT`+); `GET /api/users` and `PATCH /api/users/[id]` (`ADMIN` only); validate with Zod and use standard response helpers.
@@ -399,6 +399,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-009 | Done | Built `RoleBadge`, `EmptyState`, responsive `Sidebar` and `Navbar` with role-based navigation and guarded `<UserButton />`, protected `src/app/(dashboard)/layout.tsx` (redirecting `UnauthorizedError` to `/sign-in` and rendering deactivated-account card on `ForbiddenError`), and starter `dashboard/page.tsx`. `test` (48/48), `lint`, and `build` passed. |
 | 2026-12-12 | T-010 | Done | Installed `zod`, created `src/lib/validations/user.schema.ts` (`updateProfileSchema`, `updateUserAdminSchema`, `UpdateProfileInput`, `UpdateUserAdminInput`), and added 8 unit tests in `tests/unit/user.schema.test.ts` including real `ZodError` integration with `handleApiError()`. `test` (56/56), `lint`, and `build` passed. |
 | 2026-12-12 | T-011 | Done | Implemented `updateOwnProfile`, `listUsers`, and `updateUserByAdmin` in `src/server/services/user.service.ts` enforcing `BR-09` transactional audit logs and `BR-10` self-lockout prevention, and added 9 unit tests in `tests/unit/user.service.test.ts`. `test` (65/65), `lint`, and `build` passed. |
+| 2026-12-12 | T-012 | Done | Added `GET/PATCH /api/users/me`, `GET /api/users` (`ADMIN`), and `PATCH /api/users/[id]` (`ADMIN`) route handlers with Zod validation and standard response envelopes, plus 12 integration tests in `tests/integration/users.route.test.ts`. `test` (77/77), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
