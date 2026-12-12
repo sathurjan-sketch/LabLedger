@@ -95,7 +95,7 @@ Stop and wait for my next instruction.
 
 ### F-01: User Profile & Admin User Management
 
-- [ ] **T-010: F-01 — User Zod validation schemas**
+- [x] **T-010: F-01 — User Zod validation schemas**
   - **Goal:** Add Zod schemas for self-profile updates and admin user role/status updates.
   - **Files:** `src/lib/validations/user.schema.ts`, `tests/unit/user.schema.test.ts`
   - **Requirements:** Define `updateProfileSchema` (`name` 2–100 chars) and `updateUserAdminSchema` (`role` optional `Role` enum, `isActive` optional boolean, requiring at least one field).
@@ -397,6 +397,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-007 | Done | Created append-only `src/server/services/audit.service.ts` (`recordAuditLog` accepting `PrismaClient` or `Prisma.TransactionClient`) and 5 unit tests in `tests/unit/audit.service.test.ts`. `test` (40/40), `lint`, and `build` passed. |
 | 2026-12-12 | T-008 | Done | Implemented `syncClerkUser` in `src/server/services/user.service.ts` (idempotent first-login sync, `BR-01` default `STUDENT` + `INITIAL_ADMIN_EMAIL` bootstrap when 0 admins exist + `BR-09` transactional `BOOTSTRAP_ADMIN` audit log), wired first-login sync in `src/lib/auth.ts`, and added 8 unit tests in `tests/unit/user-sync.test.ts`. `test` (48/48), `lint`, and `build` passed. |
 | 2026-12-12 | T-009 | Done | Built `RoleBadge`, `EmptyState`, responsive `Sidebar` and `Navbar` with role-based navigation and guarded `<UserButton />`, protected `src/app/(dashboard)/layout.tsx` (redirecting `UnauthorizedError` to `/sign-in` and rendering deactivated-account card on `ForbiddenError`), and starter `dashboard/page.tsx`. `test` (48/48), `lint`, and `build` passed. |
+| 2026-12-12 | T-010 | Done | Installed `zod`, created `src/lib/validations/user.schema.ts` (`updateProfileSchema`, `updateUserAdminSchema`, `UpdateProfileInput`, `UpdateUserAdminInput`), and added 8 unit tests in `tests/unit/user.schema.test.ts` including real `ZodError` integration with `handleApiError()`. `test` (56/56), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
