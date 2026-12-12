@@ -180,14 +180,14 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Rejects setting `status` to `BORROWED` directly via equipment edit; validates required fields.
   - **Tests:** Unit tests in `tests/unit/equipment.schema.test.ts`.
 
-- [ ] **T-021: F-03 — Equipment service + unit tests**
+- [x] **T-021: F-03 — Equipment service + unit tests**
   - **Goal:** Implement equipment CRUD, search/filter, archive/restore, and conditional hard-delete logic.
   - **Files:** `src/server/services/equipment.service.ts`, `tests/unit/equipment.service.test.ts`
   - **Requirements:** Enforce `BR-08` (only `ADMIN` can archive/restore/delete; block archiving `BORROWED` items; hide `isArchived = true` from default active lists; allow hard-delete **only** when borrow request count === 0 and damage report count === 0, otherwise throw `ConflictError` instructing to archive) and `BR-09` (audit log on create/update/archive/restore/delete).
   - **Acceptance criteria:** All `BR-08` and `BR-09` rules enforced in transactions.
   - **Tests:** Unit tests covering search/filter, duplicate `assetCode`, archive/restore, `BORROWED` archive block, conditional hard-delete, and audit logs.
 
-- [ ] **T-022: F-03 — Equipment API Route Handlers**
+- [x] **T-022: F-03 — Equipment API Route Handlers**
   - **Goal:** Create REST endpoints for equipment listing, creation, details, editing, archiving, and deletion.
   - **Files:** `src/app/api/equipment/route.ts`, `src/app/api/equipment/[id]/route.ts`, `src/app/api/equipment/[id]/archive/route.ts`
   - **Requirements:** `GET` (`STUDENT`+, `includeArchived` allowed only for `LAB_ASSISTANT`+); `POST` & `PATCH` (`LAB_ASSISTANT`+); `DELETE` & `POST /archive` (`ADMIN` only).
@@ -408,6 +408,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-018 | Done | Built `TaxonomyManager` (tabbed Categories & Lab Locations create/inline-edit/confirm-delete using React Hook Form + Zod with loading, empty, and error states) and `/admin/taxonomy` Server Component enforcing `ADMIN`. `test` (109/109), `lint`, and `build` passed. |
 | 2026-12-12 | T-019 | Done | Added `EquipmentStatus` (`AVAILABLE`, `BORROWED`, `DAMAGED`, `IN_MAINTENANCE`) and `Equipment` (`assetCode`, `isArchived`, `onDelete: Restrict` relations, indexes) to `prisma/schema.prisma`, applied migration `20261212115000_add_equipment` (zero drift), added idempotent `prisma/seed.ts`, and wired `BR-08` counts in `taxonomy.service.ts` to `tx.equipment.count(...)`. |
 | 2026-12-12 | T-020 | Done | Created `src/lib/validations/equipment.schema.ts` (`createEquipmentSchema`, `updateEquipmentSchema` blocking manual `BORROWED`, `archiveEquipmentSchema`, `equipmentFilterSchema`) and 8 unit tests in `tests/unit/equipment.schema.test.ts`. `test` (117/117), `lint`, and `build` passed. |
+| 2026-12-12 | T-021 | Done | Created on-demand QR generator `src/lib/qr.ts` + 3 unit tests (`tests/unit/qr.test.ts`), and `src/server/services/equipment.service.ts` (`listEquipment`, `getEquipmentById`, `createEquipment`, `updateEquipment`, `archiveEquipment`, `deleteEquipment` with `BR-02`/`BR-08`/`BR-09`) + 8 unit tests (`tests/unit/equipment.service.test.ts`). |
+| 2026-12-12 | T-022 | Done | Added `/api/equipment`, `/api/equipment/[id]`, `/api/equipment/[id]/archive` (`PATCH`/`POST`), and `/api/equipment/[id]/qr` route handlers enforcing `STUDENT`/`LAB_ASSISTANT`/`ADMIN` RBAC, plus 10 integration tests in `tests/integration/equipment.route.test.ts`. `test` (138/138), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 

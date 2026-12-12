@@ -1,0 +1,29 @@
+import type { NextRequest } from "next/server";
+import { handleApiError, ok } from "@/lib/api-response";
+import { requireUser } from "@/lib/auth";
+import { generateEquipmentQr } from "@/lib/qr";
+import { getEquipmentById } from "@/server/services/equipment.service";
+
+interface RouteContext {
+  params: Promise<{ id: string }>;
+}
+
+export async function GET(_request: NextRequest, context: RouteContext) {
+  try {
+    await requireUser();
+    const { id } = await context.params;
+
+    const equipment = await getEquipmentById(id);
+    const { url, qrDataUrl } = await generateEquipmentQr(equipment.id);
+
+    return ok({
+      equipmentId: equipment.id,
+      assetCode: equipment.assetCode,
+      name: equipment.name,
+      url,
+      qrDataUrl,
+    });
+  } catch (error: unknown) {
+    return handleApiError(error);
+  }
+}
