@@ -145,7 +145,7 @@ export default async function EquipmentDetailPage({
             </Badge>
           ) : null}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
           {equipment.name}
         </h1>
       </section>
@@ -166,43 +166,43 @@ export default async function EquipmentDetailPage({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-md border bg-slate-50/70 p-3">
-                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+            <dl className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <Tag className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Asset Code</span>
+                  <span>Asset ID</span>
                 </dt>
-                <dd className="mt-1.5 font-mono text-sm font-semibold text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-semibold text-slate-900">
                   {equipment.assetCode}
                 </dd>
               </div>
 
-              <div className="rounded-md border bg-slate-50/70 p-3">
-                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <Hash className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Serial Number</span>
                 </dt>
-                <dd className="mt-1.5 text-sm font-medium text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-medium text-slate-900">
                   {equipment.serialNumber ?? "Not recorded"}
                 </dd>
               </div>
 
-              <div className="rounded-md border bg-slate-50/70 p-3">
-                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <FolderTree className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Category</span>
                 </dt>
-                <dd className="mt-1.5 text-sm font-medium text-slate-900">
+                <dd className="mt-1 text-sm font-medium text-slate-900">
                   {equipment.category.name}
                 </dd>
               </div>
 
-              <div className="rounded-md border bg-slate-50/70 p-3">
-                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Lab Location</span>
+                  <span>Laboratory Location</span>
                 </dt>
-                <dd className="mt-1.5 text-sm font-medium text-slate-900">
+                <dd className="mt-1 text-sm font-medium text-slate-900">
                   {equipment.location.name}
                 </dd>
                 {locationMeta ? (
@@ -212,12 +212,12 @@ export default async function EquipmentDetailPage({
                 ) : null}
               </div>
 
-              <div className="rounded-md border bg-slate-50/70 p-3">
-                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Added On</span>
                 </dt>
-                <dd className="mt-1.5 text-sm font-medium text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-medium text-slate-900">
                   {equipment.createdAt.toLocaleDateString("en-US", {
                     year: "numeric",
                     month: "short",
@@ -226,12 +226,12 @@ export default async function EquipmentDetailPage({
                 </dd>
               </div>
 
-              <div className="rounded-md border bg-slate-50/70 p-3">
-                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Last Updated</span>
                 </dt>
-                <dd className="mt-1.5 text-sm font-medium text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-medium text-slate-900">
                   {equipment.updatedAt.toLocaleDateString("en-US", {
                     year: "numeric",
                     month: "short",

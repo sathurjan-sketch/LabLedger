@@ -354,20 +354,21 @@ export function MaintenanceManager({
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Maintenance &amp; Damage Reports
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            Maintenance &amp; Damage
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-0.5 text-xs text-slate-600">
             {isStaff
-              ? "Review student fault reports, update repair status, and restore repaired lab equipment."
-              : "Report damaged or malfunctioning lab equipment and track repair progress on your submissions."}
+              ? "Review fault submissions, update Verification Status and Maintenance Status, and restore repaired assets."
+              : "Report damaged laboratory instruments and monitor Verification Status and repair progress."}
           </p>
         </div>
 
         <Button
           type="button"
+          size="sm"
           onClick={() => {
             setShowReportForm((prev) => !prev);
             setErrorMessage(null);
@@ -376,12 +377,12 @@ export function MaintenanceManager({
         >
           {showReportForm ? (
             <>
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Close Form</span>
             </>
           ) : (
             <>
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Report Damage</span>
             </>
           )}
@@ -509,22 +510,30 @@ export function MaintenanceManager({
 
             return (
               <Card key={report.id} className="bg-white">
-                <CardContent className="space-y-4 pt-6">
+                <CardContent className="space-y-3 p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/equipment/${report.equipment.id}`}
-                          className="text-base font-semibold text-slate-900 underline-offset-4 hover:underline"
+                          className="font-mono text-xs font-medium text-blue-700 hover:underline"
                         >
-                          {report.equipment.assetCode} — {report.equipment.name}
+                          {report.equipment.assetCode}
+                        </Link>
+                        <Link
+                          href={`/equipment/${report.equipment.id}`}
+                          className="text-sm font-semibold text-slate-900 hover:text-blue-700 hover:underline"
+                        >
+                          {report.equipment.name}
                         </Link>
                         <EquipmentStatusBadge status={report.equipment.status} />
                       </div>
                       <p className="text-xs text-slate-500">
-                        {report.equipment.categoryName} ·{" "}
+                        {report.equipment.categoryName} · Laboratory Location:{" "}
                         {report.equipment.locationName} · Reported{" "}
-                        {formatDateTime(report.createdAt)}
+                        <span className="font-mono">
+                          {formatDateTime(report.createdAt)}
+                        </span>
                         {isStaff
                           ? ` by ${report.reportedBy.name} (${report.reportedBy.email})`
                           : ""}
@@ -623,7 +632,7 @@ export function MaintenanceManager({
                                 htmlFor={`verify-status-${report.id}`}
                                 className="text-xs font-medium text-slate-700"
                               >
-                                Target Equipment Status
+                                Target Maintenance Status
                               </label>
                               <select
                                 id={`verify-status-${report.id}`}

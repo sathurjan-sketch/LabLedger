@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default function SignUpPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#eef3f8] p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 p-4">
       <DashboardPrefetcher />
       <Link
         href="/"

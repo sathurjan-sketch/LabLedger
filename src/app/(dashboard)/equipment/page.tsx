@@ -87,7 +87,7 @@ export default async function EquipmentPage({
   }));
 
   return (
-    <div className="mx-auto max-w-[1400px]">
+    <div className="mx-auto max-w-[1440px]">
       <EquipmentCatalog
         key={initialSearch}
         initialData={initialData}

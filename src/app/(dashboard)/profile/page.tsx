@@ -28,12 +28,12 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          My Profile
+      <div className="border-b border-slate-200 pb-4">
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          Account Settings
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Review your laboratory account details and update your display name.
+        <p className="mt-0.5 text-xs text-slate-600">
+          Review your laboratory credentials, assigned role, and display name.
         </p>
       </div>
 
@@ -75,9 +75,9 @@ export default async function ProfilePage() {
               <dd className="mt-1.5">
                 <Badge
                   variant="outline"
-                  className="inline-flex items-center gap-1.5 border-emerald-300 bg-emerald-50 text-emerald-900"
+                  className="inline-flex items-center gap-1 rounded-md border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   <span>{user.isActive ? "Active" : "Inactive"}</span>
                 </Badge>
               </dd>

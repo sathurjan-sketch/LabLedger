@@ -41,7 +41,7 @@ export default async function AdminAuditLogsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-[1440px]">
       <AuditLogViewer initialData={initialData} />
     </div>
   );

@@ -85,7 +85,7 @@ export default async function BorrowingsPage({
     }));
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-[1440px]">
       <BorrowingManager
         initialData={initialData}
         availableEquipment={availableEquipment}

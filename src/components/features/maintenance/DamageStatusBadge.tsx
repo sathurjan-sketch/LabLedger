@@ -12,22 +12,23 @@ interface StatusMeta {
 const DAMAGE_STATUS_META: Record<DamageStatus, StatusMeta> = {
   PENDING_VERIFICATION: {
     label: "Pending Verification",
-    className: "border-amber-200/80 bg-[#fef6dd] text-[#a16207]",
+    className: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50",
     Icon: Clock,
   },
   VERIFIED: {
     label: "Verified",
-    className: "border-rose-200/80 bg-[#feecef] text-[#be123c]",
+    className: "border-red-200 bg-red-50 text-red-800 hover:bg-red-50",
     Icon: AlertTriangle,
   },
   IN_REPAIR: {
     label: "In Repair",
-    className: "border-sky-200/80 bg-[#e5f2ff] text-[#0369a1]",
+    className: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50",
     Icon: Wrench,
   },
   RESOLVED: {
     label: "Resolved",
-    className: "border-emerald-200/80 bg-[#e6f7ef] text-[#0f7a53]",
+    className:
+      "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-50",
     Icon: CheckCircle2,
   },
 };
@@ -47,12 +48,12 @@ export function DamageStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
         toneClassName,
         className
       )}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </Badge>
   );

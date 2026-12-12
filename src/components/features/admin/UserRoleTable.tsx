@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Role } from "@prisma/client";
 import {
@@ -67,6 +67,13 @@ export function UserRoleTable({
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const refreshAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      refreshAbortRef.current?.abort();
+    };
+  }, []);
 
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -101,10 +108,17 @@ export function UserRoleTable({
   }
 
   async function refreshUsers(): Promise<void> {
+    refreshAbortRef.current?.abort();
+    const controller = new AbortController();
+    refreshAbortRef.current = controller;
+
     setIsRefreshing(true);
     setErrorMessage(null);
     try {
-      const response = await fetch("/api/users", { cache: "no-store" });
+      const response = await fetch("/api/users", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
       const body = (await response.json()) as UsersApiResponse;
       if (!response.ok || !body.data) {
         setErrorMessage(
@@ -113,7 +127,10 @@ export function UserRoleTable({
         return;
       }
       setUsers(body.data);
-    } catch {
+    } catch (error: unknown) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
       setErrorMessage("Network error while refreshing users.");
     } finally {
       setIsRefreshing(false);
@@ -306,39 +323,39 @@ export function UserRoleTable({
             }
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-md border border-slate-200">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                  <th scope="col" className="px-4 py-3 font-semibold">
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th scope="col" className="px-3 py-2.5">
                     User
                   </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
+                  <th scope="col" className="px-3 py-2.5">
                     Role
                   </th>
-                  <th scope="col" className="px-4 py-3 font-semibold">
+                  <th scope="col" className="px-3 py-2.5">
                     Status
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right font-semibold">
+                  <th scope="col" className="px-3 py-2.5 text-right">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-slate-200/70 bg-white">
                 {filteredUsers.map((user) => {
                   const isSelf = user.id === currentUserId;
                   const isSaving = pendingUserIds.has(user.id);
                   const controlsDisabled = isSelf || isSaving;
 
                   return (
-                    <tr key={user.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
+                    <tr key={user.id} className="hover:bg-slate-50/80">
+                      <td className="px-3 py-2.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-slate-900">
                             {user.name}
                           </span>
                           {isSelf ? (
-                            <Badge variant="secondary" className="text-xs">
+                            <Badge variant="secondary" className="rounded-md text-xs">
                               You
                             </Badge>
                           ) : null}
@@ -346,7 +363,7 @@ export function UserRoleTable({
                         <p className="text-xs text-slate-500">{user.email}</p>
                       </td>
 
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <RoleBadge role={user.role} />
                           <select
@@ -359,7 +376,7 @@ export function UserRoleTable({
                                 void patchUser(user, { role: nextRole });
                               }
                             }}
-                            className="h-8 rounded-md border border-input bg-background px-2 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-800 focus-visible:border-blue-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {ROLE_OPTIONS.map((option) => (
                               <option key={option.value} value={option.value}>
@@ -370,14 +387,14 @@ export function UserRoleTable({
                         </div>
                       </td>
 
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">
                         {user.isActive ? (
                           <Badge
                             variant="outline"
-                            className="inline-flex items-center gap-1 border-emerald-300 bg-emerald-50 text-emerald-900"
+                            className="inline-flex items-center gap-1 rounded-md border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
                           >
                             <CheckCircle2
-                              className="h-3.5 w-3.5"
+                              className="h-3 w-3"
                               aria-hidden="true"
                             />
                             <span>Active</span>
@@ -385,15 +402,15 @@ export function UserRoleTable({
                         ) : (
                           <Badge
                             variant="outline"
-                            className="inline-flex items-center gap-1 border-destructive/40 bg-destructive/10 text-destructive"
+                            className="inline-flex items-center gap-1 rounded-md border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800"
                           >
-                            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Ban className="h-3 w-3" aria-hidden="true" />
                             <span>Inactive</span>
                           </Badge>
                         )}
                       </td>
 
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-3 py-2.5 text-right">
                         {isSelf ? (
                           <span className="text-xs text-slate-500">
                             Self-modification disabled

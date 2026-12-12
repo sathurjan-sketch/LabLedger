@@ -161,7 +161,7 @@ function formatDateTime(iso: string): string {
 }
 
 const SELECT_CLASS_NAME =
-  "flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+  "flex h-9 rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 focus-visible:border-blue-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700";
 
 export function BorrowingManager({
   initialData,
@@ -322,32 +322,33 @@ export function BorrowingManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {isStaff ? "Borrowing & Loan Management" : "My Borrowings"}
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            {isStaff ? "Borrowing & Loans" : "My Borrowing & Loans"}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-0.5 text-xs text-slate-600">
             {isStaff
-              ? "Review pending borrow requests, issue approved items, and record equipment returns."
-              : "Request available laboratory equipment (up to 7 days) and track your active loans."}
+              ? "Review pending loan requests, issue approved equipment to custodians, and record returned condition."
+              : "Request available laboratory equipment (up to 7 days) and monitor your Expected Return Dates."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {isStaff ? (
-            <Button variant="outline" asChild>
+            <Button variant="outline" size="sm" asChild>
               <a
                 href={borrowingsExportHref}
                 download="labledger-borrowings.csv"
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Export CSV</span>
               </a>
             </Button>
           ) : null}
           <Button
             type="button"
+            size="sm"
             onClick={() => {
               setShowRequestForm((prev) => !prev);
               setErrorMessage(null);
@@ -356,12 +357,12 @@ export function BorrowingManager({
           >
             {showRequestForm ? (
               <>
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Close Request Form</span>
               </>
             ) : (
               <>
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Request Equipment</span>
               </>
             )}
@@ -522,20 +523,20 @@ export function BorrowingManager({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-lg border bg-white p-4 shadow-sm"
+                    className="rounded-md border border-slate-200 bg-white p-4"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/equipment/${item.equipment.id}`}
-                            className="font-mono text-xs font-semibold text-primary hover:underline"
+                            className="font-mono text-xs font-medium text-blue-700 hover:underline"
                           >
                             {item.equipment.assetCode}
                           </Link>
                           <Link
                             href={`/equipment/${item.equipment.id}`}
-                            className="font-semibold text-slate-900 hover:text-primary hover:underline"
+                            className="font-medium text-slate-900 hover:text-blue-700 hover:underline"
                           >
                             {item.equipment.name}
                           </Link>
@@ -546,21 +547,36 @@ export function BorrowingManager({
                         </div>
 
                         <p className="text-xs text-slate-600">
-                          {item.equipment.categoryName} ·{" "}
+                          {item.equipment.categoryName} · Laboratory Location:{" "}
                           {item.equipment.locationName}
                           {isStaff
-                            ? ` · Borrower: ${item.student.name} (${item.student.email})`
+                            ? ` · Equipment Custodian: ${item.student.name} (${item.student.email})`
                             : ""}
                         </p>
 
                         <p className="text-xs text-slate-600">
-                          Due: <strong>{formatDateTime(item.dueDate)}</strong>
-                          {item.issuedAt
-                            ? ` · Issued: ${formatDateTime(item.issuedAt)}`
-                            : ""}
-                          {item.returnedAt
-                            ? ` · Returned: ${formatDateTime(item.returnedAt)} (${item.returnCondition ?? "GOOD"})`
-                            : ""}
+                          Expected Return Date:{" "}
+                          <span className="font-mono font-medium text-slate-900">
+                            {formatDateTime(item.dueDate)}
+                          </span>
+                          {item.issuedAt ? (
+                            <>
+                              {" · "}Issued Date:{" "}
+                              <span className="font-mono">
+                                {formatDateTime(item.issuedAt)}
+                              </span>
+                            </>
+                          ) : null}
+                          {item.returnedAt ? (
+                            <>
+                              {" · "}Returned:{" "}
+                              <span className="font-mono">
+                                {formatDateTime(item.returnedAt)}
+                              </span>{" "}
+                              (Equipment Condition:{" "}
+                              {item.returnCondition ?? "GOOD"})
+                            </>
+                          ) : null}
                         </p>
 
                         {item.purpose ? (

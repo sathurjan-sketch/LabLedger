@@ -19,24 +19,22 @@ const STATUS_META: Readonly<Record<EquipmentStatus, StatusMeta>> = {
   AVAILABLE: {
     label: "Available",
     className:
-      "border-emerald-200/80 bg-[#e6f7ef] text-[#0f7a53] hover:bg-[#e6f7ef]",
+      "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-50",
     Icon: CheckCircle2,
   },
   BORROWED: {
     label: "Borrowed",
-    className: "border-sky-200/80 bg-[#e5f2ff] text-[#0369a1] hover:bg-[#e5f2ff]",
+    className: "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-50",
     Icon: ArrowLeftRight,
   },
   DAMAGED: {
     label: "Damaged",
-    className:
-      "border-rose-200/80 bg-[#feecef] text-[#be123c] hover:bg-[#feecef]",
+    className: "border-red-200 bg-red-50 text-red-800 hover:bg-red-50",
     Icon: AlertTriangle,
   },
   IN_MAINTENANCE: {
     label: "In Maintenance",
-    className:
-      "border-amber-200/80 bg-[#fef6dd] text-[#a16207] hover:bg-[#fef6dd]",
+    className: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50",
     Icon: Wrench,
   },
 };
@@ -56,13 +54,13 @@ export function EquipmentStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
         statusClassName,
         className
       )}
       aria-label={`Status: ${label}`}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </Badge>
   );

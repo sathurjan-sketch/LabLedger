@@ -1,6 +1,7 @@
 import type { BorrowStatus, DamageStatus, Prisma } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildNeedsAttentionItems,
   getDashboardSummary,
   type DashboardDbClient,
 } from "@/server/services/dashboard.service";
@@ -184,5 +185,80 @@ describe("getDashboardSummary (F-07)", () => {
     expect(summary.queues.pendingApprovalItems).toHaveLength(1);
     expect(summary.queues.pendingDamageReports).toHaveLength(1);
     expect(summary.queues.recentBorrowRequests).toEqual([]);
+
+    const attentionItems = buildNeedsAttentionItems(summary);
+    expect(attentionItems).toHaveLength(3);
+    expect(attentionItems.map((item) => item.issueType)).toEqual([
+      "Overdue Return",
+      "Pending Borrow Request",
+      "Damage Verification",
+    ]);
+    expect(attentionItems.map((item) => item.actionLabel)).toEqual([
+      "Process Return",
+      "Review",
+      "Verify",
+    ]);
+    expect(attentionItems.map((item) => item.actionHref)).toEqual([
+      "/borrowings",
+      "/borrowings",
+      "/maintenance",
+    ]);
+  });
+
+  it("builds scoped Needs Attention items for STUDENT including pending requests and damage reports", () => {
+    const studentSummary = {
+      roleScope: "STUDENT" as const,
+      inventory: {
+        totalEquipment: 10,
+        availableEquipment: 6,
+        borrowedEquipment: 3,
+        damagedOrMaintenanceEquipment: 1,
+      },
+      metrics: {
+        overdueLoans: 1,
+        activeLoans: 1,
+        pendingApprovals: 1,
+        openDamageReports: 1,
+        pendingVerificationReports: 1,
+      },
+      queues: {
+        overdueLoanItems: [
+          { ...makeBorrowRow({ id: "b_ov", status: "ISSUED" }), overdue: true },
+        ],
+        recentBorrowRequests: [
+          {
+            ...makeBorrowRow({
+              id: "b_pend",
+              status: "PENDING",
+              dueDate: new Date("2026-12-16T12:00:00.000Z"),
+            }),
+            overdue: false,
+          },
+          {
+            ...makeBorrowRow({
+              id: "b_ret",
+              status: "RETURNED",
+              dueDate: new Date("2026-12-11T12:00:00.000Z"),
+            }),
+            overdue: false,
+          },
+        ],
+        pendingApprovalItems: [],
+        pendingDamageReports: [],
+      },
+    };
+
+    const items = buildNeedsAttentionItems(studentSummary, [makeDamageRow()]);
+    expect(items).toHaveLength(3);
+    expect(items.map((item) => item.issueType)).toEqual([
+      "Overdue Return",
+      "Pending Borrow Request",
+      "Damage Verification",
+    ]);
+    expect(items.map((item) => item.actionLabel)).toEqual([
+      "View Loan",
+      "View Request",
+      "View Report",
+    ]);
   });
 });

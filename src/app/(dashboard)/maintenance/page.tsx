@@ -92,7 +92,7 @@ export default async function MaintenancePage({
   );
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-[1440px]">
       <MaintenanceManager
         initialData={initialData}
         equipmentList={equipmentList}

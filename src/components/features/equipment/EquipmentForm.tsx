@@ -69,10 +69,10 @@ interface EditFormProps {
 export type EquipmentFormProps = CreateFormProps | EditFormProps;
 
 const SELECT_CLASS_NAME =
-  "flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-900 focus-visible:border-blue-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 const TEXTAREA_CLASS_NAME =
-  "flex min-h-[88px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[88px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:border-blue-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 function CreateEquipmentFormInner({
   categories,
@@ -153,7 +153,7 @@ function CreateEquipmentFormInner({
             htmlFor="create-asset-code"
             className="text-sm font-medium text-slate-900"
           >
-            Asset Code
+            Asset ID
           </label>
           <Input
             id="create-asset-code"
@@ -246,7 +246,7 @@ function CreateEquipmentFormInner({
             htmlFor="create-location"
             className="text-sm font-medium text-slate-900"
           >
-            Lab Location
+            Laboratory Location
           </label>
           <select
             id="create-location"
@@ -394,7 +394,7 @@ function EditEquipmentFormInner({
             htmlFor="edit-asset-code"
             className="text-sm font-medium text-slate-900"
           >
-            Asset Code
+            Asset ID
           </label>
           <Input
             id="edit-asset-code"
@@ -454,7 +454,7 @@ function EditEquipmentFormInner({
             htmlFor="edit-status"
             className="text-sm font-medium text-slate-900"
           >
-            Status
+            Equipment Condition
           </label>
           {isBorrowed ? (
             <>
@@ -525,7 +525,7 @@ function EditEquipmentFormInner({
             htmlFor="edit-location"
             className="text-sm font-medium text-slate-900"
           >
-            Lab Location
+            Laboratory Location
           </label>
           <select
             id="edit-location"
