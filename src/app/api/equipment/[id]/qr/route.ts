@@ -14,7 +14,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     const { id } = await context.params;
 
     const equipment = await getEquipmentById(id);
-    const { url, qrDataUrl } = await generateEquipmentQr(equipment.id);
+    const { url, qrDataUrl, qrSvg } = await generateEquipmentQr(equipment.id);
 
     return ok({
       equipmentId: equipment.id,
@@ -22,6 +22,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       name: equipment.name,
       url,
       qrDataUrl,
+      qrSvg,
     });
   } catch (error: unknown) {
     return handleApiError(error);

@@ -212,7 +212,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Generated QR payload encodes the exact canonical equipment URL and fails gracefully if `NEXT_PUBLIC_APP_URL` is missing.
   - **Tests:** Unit tests verifying encoded URL, SVG/data URL output, and `404` on invalid equipment ID.
 
-- [ ] **T-025: F-04 — QR API Route & Printable Label UI**
+- [x] **T-025: F-04 — QR API Route & Printable Label UI**
   - **Goal:** Add the QR endpoint, QR card on equipment details, and dedicated print-only label page.
   - **Files:** `src/app/api/equipment/[id]/qr/route.ts`, `src/app/(dashboard)/equipment/[id]/print/page.tsx`, `src/components/features/equipment/QrLabelCard.tsx`, `src/app/(dashboard)/equipment/[id]/page.tsx`
   - **Requirements:** `GET /api/equipment/[id]/qr` (`STUDENT`+) returns QR SVG/data URL + asset metadata; `/equipment/[id]` displays the QR card with a "Print QR Label" button for `LAB_ASSISTANT`+; `/equipment/[id]/print` renders a clean print-ready sticker (QR code, `assetCode`, item name, location) with `@media print` styling that hides app navigation.
@@ -223,7 +223,7 @@ Stop and wait for my next instruction.
 
 ### F-05: Borrowing & Return Workflow
 
-- [ ] **T-026: F-05 — BorrowRequest Prisma model**
+- [x] **T-026: F-05 — BorrowRequest Prisma model**
   - **Goal:** Add `BorrowRequest`, `BorrowStatus`, and `ReturnCondition` to Prisma and migrate.
   - **Files:** `prisma/schema.prisma`
   - **Requirements:** Add `BorrowStatus` (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`, `ISSUED`, `RETURNED`), `ReturnCondition` (`GOOD`, `DAMAGED`), and `BorrowRequest` with relations to `Equipment` and `User` (`student`, `approvedBy`, `issuedBy`, `returnedTo`) and composite indexes per `ARCHITECTURE.md`.
@@ -412,6 +412,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-022 | Done | Added `/api/equipment`, `/api/equipment/[id]`, `/api/equipment/[id]/archive` (`PATCH`/`POST`), and `/api/equipment/[id]/qr` route handlers enforcing `STUDENT`/`LAB_ASSISTANT`/`ADMIN` RBAC, plus 10 integration tests in `tests/integration/equipment.route.test.ts`. `test` (138/138), `lint`, and `build` passed. |
 | 2026-12-12 | T-023 | Done | Built `EquipmentStatusBadge`, `EquipmentForm` (create/edit with Zod + React Hook Form, blocking manual `BORROWED` edits), `EquipmentCatalog` (search/status/category/location filters, pagination, staff-only archived toggle & Add Equipment form), and `/equipment` page. |
 | 2026-12-12 | T-024 | Done | Built `EquipmentQrCard` (PNG download + print label), `EquipmentDetailActions` (Request Borrow/Report Damage quick links, `LAB_ASSISTANT`+ edit panel, `ADMIN` archive/restore with `BR-02` guard), and `/equipment/[id]` detail page. `test` (138/138), `lint`, and `build` passed. |
+| 2026-12-12 | T-025 | Done | Added SVG output to `src/lib/qr.ts` and `GET /api/equipment/[id]/qr`, added `print:hidden` to `Sidebar`/`Navbar`, created dedicated `/equipment/[id]/print` sticker page (`LAB_ASSISTANT`+) + `PrintTriggerButton`, linked "Print QR Label" from `/equipment/[id]`, updated `playwright.config.ts` to respect `.env.local`, and added `tests/e2e/qr-deeplink.spec.ts`. `test` (138/138), `test:e2e` (4/4), `lint`, and `build` passed. |
+| 2026-12-12 | T-026 | Done | Added `BorrowStatus`, `ReturnCondition`, and `BorrowRequest` (with `student`, `approvedBy`, `issuedBy`, `returnedTo`, `equipment` relations and composite indexes per `ARCHITECTURE.md`) to `prisma/schema.prisma`, applied non-destructive migration `20261212122000_add_borrow_requests` (`Database schema is up to date!`), and wired `BR-08` `countBorrowRequestsByEquipment` in `equipment.service.ts` to `tx.borrowRequest.count(...)`. |
 
 ## Known Issues / Blockers
 

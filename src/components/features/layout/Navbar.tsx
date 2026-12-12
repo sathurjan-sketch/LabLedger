@@ -34,7 +34,7 @@ export function Navbar({ userName, role }: NavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-white px-4 sm:px-6">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-white px-4 sm:px-6 print:hidden">
         <div className="flex items-center gap-3">
           <Button
             type="button"

@@ -20,6 +20,20 @@ enum EquipmentStatus {
   IN_MAINTENANCE
 }
 
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  ISSUED
+  RETURNED
+}
+
+enum ReturnCondition {
+  GOOD
+  DAMAGED
+}
+
 model User {
   id        String   @id @default(cuid())
   clerkId   String   @unique
@@ -30,7 +44,11 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  auditLogs AuditLog[] @relation("AuditActor")
+  borrowRequests   BorrowRequest[] @relation("StudentBorrowings")
+  approvedRequests BorrowRequest[] @relation("ApprovedByStaff")
+  issuedRequests   BorrowRequest[] @relation("IssuedByStaff")
+  returnedRequests BorrowRequest[] @relation("ReturnedToStaff")
+  auditLogs        AuditLog[]      @relation("AuditActor")
 
   @@index([role])
   @@index([isActive])
@@ -84,11 +102,41 @@ model Equipment {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
-  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  location Location @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  category       Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  location       Location        @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  borrowRequests BorrowRequest[]
 
   @@index([status, isArchived])
   @@index([categoryId])
   @@index([locationId])
   @@index([name])
+}
+
+model BorrowRequest {
+  id              String           @id @default(cuid())
+  equipmentId     String
+  studentId       String
+  approvedById    String?
+  issuedById      String?
+  returnedToId    String?
+  status          BorrowStatus     @default(PENDING)
+  purpose         String?
+  dueDate         DateTime
+  issuedAt        DateTime?
+  returnedAt      DateTime?
+  returnCondition ReturnCondition?
+  returnNotes     String?
+  rejectionReason String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  equipment  Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  student    User      @relation("StudentBorrowings", fields: [studentId], references: [id], onDelete: Restrict)
+  approvedBy User?     @relation("ApprovedByStaff", fields: [approvedById], references: [id], onDelete: SetNull)
+  issuedBy   User?     @relation("IssuedByStaff", fields: [issuedById], references: [id], onDelete: SetNull)
+  returnedTo User?     @relation("ReturnedToStaff", fields: [returnedToId], references: [id], onDelete: SetNull)
+
+  @@index([equipmentId, status])
+  @@index([studentId, status])
+  @@index([status, dueDate])
 }

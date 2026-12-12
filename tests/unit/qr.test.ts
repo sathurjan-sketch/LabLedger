@@ -30,7 +30,7 @@ describe("QR code generator (src/lib/qr.ts)", () => {
     );
   });
 
-  it("generates an on-demand PNG data URL for the equipment URL", async () => {
+  it("generates an on-demand PNG data URL and SVG markup for the equipment URL", async () => {
     const result = await generateEquipmentQr(
       "eq_abc",
       "https://lab-ledger-jet.vercel.app"
@@ -41,5 +41,7 @@ describe("QR code generator (src/lib/qr.ts)", () => {
     );
     expect(result.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
     expect(result.qrDataUrl.length).toBeGreaterThan(100);
+    expect(result.qrSvg).toContain("<svg");
+    expect(result.qrSvg).toContain("</svg>");
   });
 });

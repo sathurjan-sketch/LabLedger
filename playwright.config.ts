@@ -5,8 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? "3000");
 const BASE_URL = `http://localhost:${PORT}`;
 const hasBuild = fs.existsSync(path.join(__dirname, ".next", "BUILD_ID"));
+const hasEnvLocal = fs.existsSync(path.join(__dirname, ".env.local"));
 
-const clerkTestEnv: Record<string, string> = {
+const clerkFallbackEnv: Record<string, string> = {
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
     process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
     "pk_live_Y2xlcmsuZXhhbXBsZS5jb20k",
@@ -43,6 +44,6 @@ export default defineConfig({
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: clerkTestEnv,
+    ...(hasEnvLocal ? {} : { env: clerkFallbackEnv }),
   },
 });

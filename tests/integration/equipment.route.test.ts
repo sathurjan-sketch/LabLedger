@@ -362,6 +362,7 @@ describe("Equipment & QR API Route Handlers (F-03)", () => {
       mockGenerateEquipmentQr.mockResolvedValueOnce({
         url: "http://localhost:3000/equipment/eq_1",
         qrDataUrl: "data:image/png;base64,iVBORw0KGgo=",
+        qrSvg: "<svg></svg>",
       });
 
       const okRes = await getEquipmentQr(
@@ -374,6 +375,7 @@ describe("Equipment & QR API Route Handlers (F-03)", () => {
         name: string;
         url: string;
         qrDataUrl: string;
+        qrSvg: string;
       }>;
 
       expect(okRes.status).toBe(200);
@@ -383,6 +385,7 @@ describe("Equipment & QR API Route Handlers (F-03)", () => {
         name: "Tektronix TBS1052C",
         url: "http://localhost:3000/equipment/eq_1",
         qrDataUrl: "data:image/png;base64,iVBORw0KGgo=",
+        qrSvg: "<svg></svg>",
       });
 
       mockRequireUser.mockResolvedValueOnce(makeUser({ role: "STUDENT" }));

@@ -254,11 +254,13 @@ export default async function EquipmentDetailPage({
 
         <div>
           <EquipmentQrCard
+            equipmentId={equipment.id}
             assetCode={equipment.assetCode}
             name={equipment.name}
             locationName={equipment.location.name}
             url={qrResult.url}
             qrDataUrl={qrResult.qrDataUrl}
+            canPrintLabel={canManageEquipment}
           />
         </div>
       </div>

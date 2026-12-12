@@ -119,7 +119,7 @@ export interface SidebarProps {
 
 export function Sidebar({ role }: SidebarProps) {
   return (
-    <aside className="hidden w-64 shrink-0 border-r bg-white md:flex md:flex-col">
+    <aside className="hidden w-64 shrink-0 border-r bg-white md:flex md:flex-col print:hidden">
       <div className="flex h-16 items-center gap-2 border-b px-5">
         <Link
           href="/dashboard"

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Download, Printer, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,19 +14,23 @@ import {
 } from "@/components/ui/card";
 
 export interface EquipmentQrCardProps {
+  equipmentId: string;
   assetCode: string;
   name: string;
   locationName?: string;
   url: string;
   qrDataUrl: string;
+  canPrintLabel: boolean;
 }
 
 export function EquipmentQrCard({
+  equipmentId,
   assetCode,
   name,
   locationName,
   url,
   qrDataUrl,
+  canPrintLabel,
 }: EquipmentQrCardProps) {
   function handleDownloadPng(): void {
     const link = document.createElement("a");
@@ -36,15 +41,14 @@ export function EquipmentQrCard({
     document.body.removeChild(link);
   }
 
-  function handlePrintLabel(): void {
-    window.print();
-  }
-
   return (
     <Card className="bg-white print:border-2 print:border-slate-900 print:shadow-none">
       <CardHeader className="pb-3 print:pb-2">
         <div className="flex items-center gap-2">
-          <QrCode className="h-5 w-5 text-primary print:hidden" aria-hidden="true" />
+          <QrCode
+            className="h-5 w-5 text-primary print:hidden"
+            aria-hidden="true"
+          />
           <CardTitle className="text-lg">Equipment QR Label</CardTitle>
         </div>
         <CardDescription className="print:hidden">
@@ -79,14 +83,23 @@ export function EquipmentQrCard({
       </CardContent>
 
       <CardFooter className="flex flex-wrap justify-center gap-2 print:hidden">
-        <Button type="button" variant="outline" size="sm" onClick={handleDownloadPng}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleDownloadPng}
+        >
           <Download className="h-4 w-4" aria-hidden="true" />
           <span>Download QR (PNG)</span>
         </Button>
-        <Button type="button" size="sm" onClick={handlePrintLabel}>
-          <Printer className="h-4 w-4" aria-hidden="true" />
-          <span>Print Label</span>
-        </Button>
+        {canPrintLabel ? (
+          <Button size="sm" asChild>
+            <Link href={`/equipment/${equipmentId}/print`}>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>Print QR Label</span>
+            </Link>
+          </Button>
+        ) : null}
       </CardFooter>
     </Card>
   );

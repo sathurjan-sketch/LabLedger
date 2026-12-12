@@ -17,6 +17,7 @@ export function buildEquipmentUrl(
 export interface GeneratedEquipmentQr {
   url: string;
   qrDataUrl: string;
+  qrSvg: string;
 }
 
 export async function generateEquipmentQr(
@@ -24,13 +25,20 @@ export async function generateEquipmentQr(
   baseUrl?: string
 ): Promise<GeneratedEquipmentQr> {
   const url = buildEquipmentUrl(equipmentId, baseUrl);
-  const qrDataUrl = await QRCode.toDataURL(url, {
-    width: 320,
-    margin: 2,
-  });
+  const [qrDataUrl, qrSvg] = await Promise.all([
+    QRCode.toDataURL(url, {
+      width: 320,
+      margin: 2,
+    }),
+    QRCode.toString(url, {
+      type: "svg",
+      margin: 2,
+    }),
+  ]);
 
   return {
     url,
     qrDataUrl,
+    qrSvg,
   };
 }
