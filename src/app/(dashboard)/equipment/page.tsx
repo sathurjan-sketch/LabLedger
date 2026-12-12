@@ -14,7 +14,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function EquipmentPage() {
+interface EquipmentPageProps {
+  searchParams: Promise<{ search?: string; create?: string }>;
+}
+
+export default async function EquipmentPage({
+  searchParams,
+}: EquipmentPageProps) {
   let user;
   try {
     user = await requireUser();
@@ -25,8 +31,17 @@ export default async function EquipmentPage() {
     throw error;
   }
 
+  const resolvedParams = await searchParams;
+  const initialSearch = resolvedParams.search?.trim() || "";
+  const initialOpenCreate = resolvedParams.create === "1";
+
   const [equipmentResult, categories, locations] = await Promise.all([
-    listEquipment({ page: 1, pageSize: 20, includeArchived: false }),
+    listEquipment({
+      search: initialSearch || undefined,
+      page: 1,
+      pageSize: 20,
+      includeArchived: false,
+    }),
     listCategories(),
     listLocations(),
   ]);
@@ -72,12 +87,14 @@ export default async function EquipmentPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-[1400px]">
       <EquipmentCatalog
         initialData={initialData}
         categories={categoryOptions}
         locations={locationOptions}
         userRole={user.role}
+        initialSearch={initialSearch}
+        initialOpenCreate={initialOpenCreate}
       />
     </div>
   );

@@ -7,6 +7,7 @@ import type { EquipmentStatus, Role } from "@prisma/client";
 import {
   AlertCircle,
   Archive,
+  ArrowLeftRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -14,6 +15,7 @@ import {
   Loader2,
   Package,
   Plus,
+  QrCode,
   Search,
   X,
 } from "lucide-react";
@@ -47,6 +49,8 @@ export interface EquipmentCatalogProps {
   categories: ReadonlyArray<TaxonomySelectOption>;
   locations: ReadonlyArray<TaxonomySelectOption>;
   userRole: Role;
+  initialSearch?: string;
+  initialOpenCreate?: boolean;
 }
 
 type StatusFilter = "ALL" | EquipmentStatus;
@@ -57,20 +61,22 @@ interface EquipmentListApiResponse {
 }
 
 const SELECT_CLASS_NAME =
-  "flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+  "flex h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 py-1 text-sm text-slate-700 shadow-sm transition-colors focus-visible:border-sky-300 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/20";
 
 export function EquipmentCatalog({
   initialData,
   categories,
   locations,
   userRole,
+  initialSearch = "",
+  initialOpenCreate = false,
 }: EquipmentCatalogProps) {
   const router = useRouter();
   const canManageEquipment =
     userRole === "LAB_ASSISTANT" || userRole === "ADMIN";
 
   const [data, setData] = useState<SerializedEquipmentList>(initialData);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [locationFilter, setLocationFilter] = useState("ALL");
@@ -79,7 +85,9 @@ export function EquipmentCatalog({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showCreateForm, setShowCreateForm] = useState(
+    canManageEquipment && initialOpenCreate
+  );
   const isFirstRender = useRef(true);
 
   const fetchEquipment = useCallback(
@@ -220,18 +228,18 @@ export function EquipmentCatalog({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Equipment Inventory
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[26px]">
+            Equipment &amp; Asset Ledger
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Browse individual laboratory assets, inspect status, and access QR
-            labels.
+          <p className="mt-1 text-sm text-slate-500">
+            Browse individual laboratory assets, inspect status, and access
+            printable QR labels.
           </p>
         </div>
 
         {canManageEquipment ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" asChild>
+            <Button variant="outline" className="rounded-xl bg-white" asChild>
               <a href={inventoryExportHref} download="labledger-inventory.csv">
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Export CSV</span>
@@ -239,6 +247,7 @@ export function EquipmentCatalog({
             </Button>
             <Button
               type="button"
+              className="rounded-xl bg-[#4f8ff7] text-white shadow-sm hover:bg-[#3b7ef2]"
               onClick={() => {
                 setShowCreateForm((prev) => !prev);
                 setStatusMessage(null);
@@ -488,15 +497,15 @@ export function EquipmentCatalog({
             />
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-xl border border-slate-200/70">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                    <tr className="border-b border-slate-200/80 bg-[#f6f8fb] text-xs font-semibold uppercase tracking-wider text-slate-500">
                       <th scope="col" className="px-4 py-3 font-semibold">
-                        Asset Code
+                        Asset ID
                       </th>
                       <th scope="col" className="px-4 py-3 font-semibold">
-                        Equipment
+                        Item / Model
                       </th>
                       <th scope="col" className="px-4 py-3 font-semibold">
                         Category
@@ -511,34 +520,43 @@ export function EquipmentCatalog({
                         scope="col"
                         className="px-4 py-3 text-right font-semibold"
                       >
-                        Details
+                        Actions
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-slate-100 bg-white">
                     {data.items.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50/70">
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-slate-900">
+                      <tr
+                        key={item.id}
+                        className="transition-colors hover:bg-[#f8fbff]"
+                      >
+                        <td className="whitespace-nowrap px-4 py-3.5">
                           <Link
                             href={`/equipment/${item.id}`}
-                            className="hover:text-primary hover:underline"
+                            className="inline-flex items-center gap-2.5 font-mono text-xs font-semibold text-slate-800 hover:text-[#0284c7]"
                           >
-                            {item.assetCode}
+                            <span
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-600"
+                              aria-hidden="true"
+                            >
+                              <QrCode className="h-4 w-4" />
+                            </span>
+                            <span>{item.assetCode}</span>
                           </Link>
                         </td>
 
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
                               href={`/equipment/${item.id}`}
-                              className="font-medium text-slate-900 hover:text-primary hover:underline"
+                              className="font-semibold text-slate-900 hover:text-[#0284c7] hover:underline"
                             >
                               {item.name}
                             </Link>
                             {item.isArchived ? (
                               <Badge
                                 variant="secondary"
-                                className="inline-flex items-center gap-1 text-xs"
+                                className="inline-flex items-center gap-1 rounded-full text-xs"
                               >
                                 <Archive
                                   className="h-3 w-3"
@@ -548,29 +566,62 @@ export function EquipmentCatalog({
                               </Badge>
                             ) : null}
                           </div>
-                          {item.serialNumber ? (
-                            <p className="text-xs text-slate-500">
-                              S/N: {item.serialNumber}
+                          {item.serialNumber || item.description ? (
+                            <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
+                              {item.serialNumber
+                                ? `Serial: ${item.serialNumber}`
+                                : item.description}
                             </p>
                           ) : null}
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-slate-600">
                           {item.category.name}
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-slate-600">
                           {item.location.name}
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3.5">
                           <EquipmentStatusBadge status={item.status} />
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/equipment/${item.id}`}>View</Link>
-                          </Button>
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 rounded-lg border-slate-200/90 bg-white px-2.5 text-xs text-slate-700 hover:bg-slate-50"
+                              asChild
+                            >
+                              <Link href={`/equipment/${item.id}`}>
+                                <QrCode
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>View QR</span>
+                              </Link>
+                            </Button>
+                            {item.status === "AVAILABLE" && !item.isArchived ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 rounded-lg border-sky-200 bg-[#f0f7ff] px-2.5 text-xs text-[#0369a1] hover:bg-[#e0effe]"
+                                asChild
+                              >
+                                <Link
+                                  href={`/borrowings?equipmentId=${item.id}`}
+                                >
+                                  <ArrowLeftRight
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Borrow</span>
+                                </Link>
+                              </Button>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     ))}

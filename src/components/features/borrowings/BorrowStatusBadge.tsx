@@ -22,35 +22,36 @@ const STATUS_META: Readonly<Record<BorrowStatus, BorrowStatusMeta>> = {
   PENDING: {
     label: "Pending",
     className:
-      "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-50",
+      "border-amber-200/80 bg-[#fef6dd] text-[#a16207] hover:bg-[#fef6dd]",
     Icon: Clock,
   },
   APPROVED: {
     label: "Approved",
-    className: "border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-50",
+    className: "border-sky-200/80 bg-[#e5f2ff] text-[#0369a1] hover:bg-[#e5f2ff]",
     Icon: CheckCircle2,
   },
   ISSUED: {
     label: "Issued",
-    className: "border-blue-300 bg-blue-50 text-blue-900 hover:bg-blue-50",
+    className:
+      "border-blue-200/80 bg-[#e8f0fe] text-[#1d4ed8] hover:bg-[#e8f0fe]",
     Icon: ArrowLeftRight,
   },
   RETURNED: {
     label: "Returned",
     className:
-      "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-50",
+      "border-emerald-200/80 bg-[#e6f7ef] text-[#0f7a53] hover:bg-[#e6f7ef]",
     Icon: PackageCheck,
   },
   REJECTED: {
     label: "Rejected",
     className:
-      "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/10",
+      "border-rose-200/80 bg-[#feecef] text-[#be123c] hover:bg-[#feecef]",
     Icon: XCircle,
   },
   CANCELLED: {
     label: "Cancelled",
     className:
-      "border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-100",
+      "border-slate-200/90 bg-slate-100 text-slate-600 hover:bg-slate-100",
     Icon: Ban,
   },
 };
@@ -73,7 +74,10 @@ export function BorrowStatusBadge({
     <span className={cn("inline-flex flex-wrap items-center gap-1.5", className)}>
       <Badge
         variant="outline"
-        className={cn("inline-flex items-center gap-1 font-medium", statusClassName)}
+        className={cn(
+          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+          statusClassName
+        )}
         aria-label={`Borrow status: ${label}`}
       >
         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -82,7 +86,7 @@ export function BorrowStatusBadge({
       {overdue ? (
         <Badge
           variant="outline"
-          className="inline-flex items-center gap-1 border-destructive/50 bg-destructive/15 font-semibold text-destructive hover:bg-destructive/15"
+          className="inline-flex items-center gap-1 rounded-full border-rose-300 bg-[#feecef] px-2.5 py-0.5 text-xs font-semibold text-[#be123c] hover:bg-[#feecef]"
           aria-label="Loan is overdue"
         >
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

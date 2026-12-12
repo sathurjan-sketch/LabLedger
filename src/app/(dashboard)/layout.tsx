@@ -4,8 +4,12 @@ import { redirect } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
 import type { User } from "@prisma/client";
 import { LogOut, ShieldAlert } from "lucide-react";
+import { BrandLogo } from "@/components/features/layout/BrandLogo";
 import { Navbar } from "@/components/features/layout/Navbar";
-import { Sidebar } from "@/components/features/layout/Sidebar";
+import {
+  Sidebar,
+  type SidebarCounts,
+} from "@/components/features/layout/Sidebar";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +29,8 @@ function DeactivatedAccountView() {
   const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#eef3f8] p-4">
+      <BrandLogo size="lg" />
       <Card className="w-full max-w-md bg-white" role="alert">
         <CardHeader className="text-center">
           <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
@@ -62,6 +68,30 @@ function DeactivatedAccountView() {
   );
 }
 
+async function getSidebarCounts(user: User): Promise<SidebarCounts> {
+  try {
+    const isStudent = user.role === "STUDENT";
+    const [borrowings, maintenance] = await Promise.all([
+      db.borrowRequest.count({
+        where: isStudent
+          ? { studentId: user.id, status: { in: ["PENDING", "ISSUED"] } }
+          : { status: "PENDING" },
+      }),
+      db.damageReport.count({
+        where: isStudent
+          ? {
+              reportedById: user.id,
+              status: { in: ["PENDING_VERIFICATION", "VERIFIED", "IN_REPAIR"] },
+            }
+          : { status: { in: ["PENDING_VERIFICATION", "VERIFIED", "IN_REPAIR"] } },
+      }),
+    ]);
+    return { borrowings, maintenance };
+  } catch {
+    return {};
+  }
+}
+
 export default async function DashboardLayout({
   children,
 }: Readonly<{
@@ -87,17 +117,19 @@ export default async function DashboardLayout({
     return <DeactivatedAccountView />;
   }
 
+  const counts = await getSidebarCounts(user);
+
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen bg-[#eef3f8] text-slate-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:outline-none focus:ring-2 focus:ring-ring"
       >
         Skip to main content
       </a>
-      <Sidebar role={user.role} />
+      <Sidebar role={user.role} userName={user.name} counts={counts} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Navbar userName={user.name} role={user.role} />
+        <Navbar userName={user.name} role={user.role} counts={counts} />
         <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
           {children}
         </main>

@@ -19,24 +19,24 @@ const STATUS_META: Readonly<Record<EquipmentStatus, StatusMeta>> = {
   AVAILABLE: {
     label: "Available",
     className:
-      "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-50",
+      "border-emerald-200/80 bg-[#e6f7ef] text-[#0f7a53] hover:bg-[#e6f7ef]",
     Icon: CheckCircle2,
   },
   BORROWED: {
     label: "Borrowed",
-    className: "border-blue-300 bg-blue-50 text-blue-900 hover:bg-blue-50",
+    className: "border-sky-200/80 bg-[#e5f2ff] text-[#0369a1] hover:bg-[#e5f2ff]",
     Icon: ArrowLeftRight,
   },
   DAMAGED: {
     label: "Damaged",
     className:
-      "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/10",
+      "border-rose-200/80 bg-[#feecef] text-[#be123c] hover:bg-[#feecef]",
     Icon: AlertTriangle,
   },
   IN_MAINTENANCE: {
     label: "In Maintenance",
     className:
-      "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-50",
+      "border-amber-200/80 bg-[#fef6dd] text-[#a16207] hover:bg-[#fef6dd]",
     Icon: Wrench,
   },
 };
@@ -56,7 +56,7 @@ export function EquipmentStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "inline-flex items-center gap-1.5 font-medium",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
         statusClassName,
         className
       )}

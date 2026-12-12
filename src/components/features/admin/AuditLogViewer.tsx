@@ -307,24 +307,24 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
             />
           ) : (
             <div className="space-y-4">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-xl border border-slate-200/70">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b text-xs uppercase tracking-wide text-slate-500">
-                      <th className="py-2.5 pr-4 font-semibold">Timestamp</th>
-                      <th className="py-2.5 pr-4 font-semibold">Actor</th>
-                      <th className="py-2.5 pr-4 font-semibold">Action</th>
-                      <th className="py-2.5 pr-4 font-semibold">Entity</th>
-                      <th className="py-2.5 font-semibold">Metadata</th>
+                    <tr className="border-b border-slate-200/80 bg-[#f6f8fb] text-xs uppercase tracking-wide text-slate-500">
+                      <th className="px-4 py-3 font-semibold">Timestamp</th>
+                      <th className="px-4 py-3 font-semibold">Actor</th>
+                      <th className="px-4 py-3 font-semibold">Action</th>
+                      <th className="px-4 py-3 font-semibold">Entity</th>
+                      <th className="px-4 py-3 font-semibold">Metadata</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-slate-100 bg-white">
                     {data.items.map((log) => (
-                      <tr key={log.id} className="align-top">
-                        <td className="whitespace-nowrap py-3 pr-4 text-xs text-slate-600">
+                      <tr key={log.id} className="align-top hover:bg-[#f8fbff]">
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
                           {formatTimestamp(log.createdAt)}
                         </td>
-                        <td className="py-3 pr-4">
+                        <td className="px-4 py-3">
                           <div className="font-medium text-slate-900">
                             {log.actor.name}
                           </div>
@@ -335,15 +335,15 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
                             <RoleBadge role={log.actor.role} />
                           </div>
                         </td>
-                        <td className="py-3 pr-4">
+                        <td className="px-4 py-3">
                           <Badge
                             variant="outline"
-                            className="font-mono text-xs"
+                            className="rounded-full font-mono text-xs"
                           >
                             {log.action}
                           </Badge>
                         </td>
-                        <td className="py-3 pr-4">
+                        <td className="px-4 py-3">
                           <div className="font-medium text-slate-900">
                             {log.entityType}
                           </div>
@@ -351,8 +351,8 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
                             {log.entityId}
                           </div>
                         </td>
-                        <td className="py-3">
-                          <pre className="max-h-32 max-w-xs overflow-auto rounded bg-slate-50 p-2 font-mono text-xs text-slate-700">
+                        <td className="px-4 py-3">
+                          <pre className="max-h-32 max-w-xs overflow-auto rounded-lg bg-slate-50 p-2 font-mono text-xs text-slate-700">
                             {formatMetadata(log.metadata)}
                           </pre>
                         </td>

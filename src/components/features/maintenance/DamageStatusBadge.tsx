@@ -12,22 +12,22 @@ interface StatusMeta {
 const DAMAGE_STATUS_META: Record<DamageStatus, StatusMeta> = {
   PENDING_VERIFICATION: {
     label: "Pending Verification",
-    className: "border-amber-300 bg-amber-50 text-amber-900",
+    className: "border-amber-200/80 bg-[#fef6dd] text-[#a16207]",
     Icon: Clock,
   },
   VERIFIED: {
     label: "Verified",
-    className: "border-rose-300 bg-rose-50 text-rose-900",
+    className: "border-rose-200/80 bg-[#feecef] text-[#be123c]",
     Icon: AlertTriangle,
   },
   IN_REPAIR: {
     label: "In Repair",
-    className: "border-sky-300 bg-sky-50 text-sky-900",
+    className: "border-sky-200/80 bg-[#e5f2ff] text-[#0369a1]",
     Icon: Wrench,
   },
   RESOLVED: {
     label: "Resolved",
-    className: "border-emerald-300 bg-emerald-50 text-emerald-900",
+    className: "border-emerald-200/80 bg-[#e6f7ef] text-[#0f7a53]",
     Icon: CheckCircle2,
   },
 };
@@ -47,7 +47,7 @@ export function DamageStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "inline-flex items-center gap-1.5 font-medium",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
         toneClassName,
         className
       )}
