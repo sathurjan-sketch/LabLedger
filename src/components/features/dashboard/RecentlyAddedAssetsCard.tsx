@@ -1,0 +1,105 @@
+import Link from "next/link";
+import { ArrowUpRight, Package } from "lucide-react";
+import { EquipmentStatusBadge } from "@/components/features/equipment/EquipmentStatusBadge";
+import type { RecentlyAddedAssetItem } from "@/server/services/dashboard.service";
+
+export interface RecentlyAddedAssetsCardProps {
+  assets: ReadonlyArray<RecentlyAddedAssetItem>;
+}
+
+export function RecentlyAddedAssetsCard({
+  assets,
+}: RecentlyAddedAssetsCardProps) {
+  return (
+    <section
+      aria-labelledby="recently-added-assets-heading"
+      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <Package
+            className="h-4 w-4 stroke-[1.75] text-slate-500"
+            aria-hidden="true"
+          />
+          <h2
+            id="recently-added-assets-heading"
+            className="text-sm font-semibold text-slate-900"
+          >
+            Recently Added Assets
+          </h2>
+        </div>
+        <Link
+          href="/equipment"
+          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+        >
+          <span>Browse All</span>
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+
+      {assets.length === 0 ? (
+        <div className="px-4 py-8 text-center text-xs text-slate-500">
+          No laboratory assets registered yet.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th scope="col" className="whitespace-nowrap px-4 py-2">
+                  Asset ID
+                </th>
+                <th scope="col" className="px-3 py-2">
+                  Equipment Name
+                </th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2">
+                  Category
+                </th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2">
+                  Laboratory Location
+                </th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2 text-right">
+                  Status
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200/70">
+              {assets.map((asset) => (
+                <tr
+                  key={asset.id}
+                  className="transition-colors hover:bg-slate-50/70"
+                >
+                  <td className="whitespace-nowrap px-4 py-2.5">
+                    <Link
+                      href={`/equipment/${asset.id}`}
+                      className="font-mono font-medium text-blue-700 hover:underline"
+                    >
+                      {asset.assetCode}
+                    </Link>
+                  </td>
+                  <td className="px-3 py-2.5 font-medium text-slate-900">
+                    <Link
+                      href={`/equipment/${asset.id}`}
+                      className="hover:text-blue-700 hover:underline"
+                    >
+                      {asset.name}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
+                    {asset.categoryName}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
+                    {asset.locationName}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                    <EquipmentStatusBadge status={asset.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

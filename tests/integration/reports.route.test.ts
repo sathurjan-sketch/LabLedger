@@ -6,6 +6,7 @@ import { ForbiddenError } from "@/lib/errors";
 const mockRequireRole = vi.fn();
 const mockGenerateInventoryCsv = vi.fn();
 const mockGenerateBorrowingsCsv = vi.fn();
+const mockGenerateAuditLogsCsv = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   requireRole: (...args: unknown[]) => mockRequireRole(...args),
@@ -16,8 +17,11 @@ vi.mock("@/server/services/report.service", () => ({
     mockGenerateInventoryCsv(...args),
   generateBorrowingsCsv: (...args: unknown[]) =>
     mockGenerateBorrowingsCsv(...args),
+  generateAuditLogsCsv: (...args: unknown[]) =>
+    mockGenerateAuditLogsCsv(...args),
 }));
 
+import { GET as getAuditLogsReport } from "@/app/api/reports/audit-logs/route";
 import { GET as getBorrowingsReport } from "@/app/api/reports/borrowings/route";
 import { GET as getInventoryReport } from "@/app/api/reports/inventory/route";
 
@@ -111,5 +115,40 @@ describe("CSV Reports API Route Handlers (F-08)", () => {
       )
     );
     expect(badBor.status).toBe(400);
+  });
+
+  it("enforces ADMIN role and serves text/csv attachment on /api/reports/audit-logs", async () => {
+    mockRequireRole.mockRejectedValueOnce(new ForbiddenError());
+    const forbiddenRes = await getAuditLogsReport(
+      new NextRequest("http://localhost:3000/api/reports/audit-logs")
+    );
+    expect(forbiddenRes.status).toBe(403);
+    expect(mockRequireRole).toHaveBeenCalledWith("ADMIN");
+
+    mockRequireRole.mockResolvedValueOnce({ ...makeStaff(), role: "ADMIN" });
+    mockGenerateAuditLogsCsv.mockResolvedValueOnce(
+      "Timestamp,Action\r\n2026-12-12T12:00:00.000Z,ISSUE_EQUIPMENT"
+    );
+
+    const okRes = await getAuditLogsReport(
+      new NextRequest(
+        "http://localhost:3000/api/reports/audit-logs?entityType=Equipment&action=CREATE_EQUIPMENT&search=LL-OSC"
+      )
+    );
+
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(okRes.headers.get("content-disposition")).toBe(
+      'attachment; filename="labledger-audit-logs.csv"'
+    );
+    expect(await okRes.text()).toBe(
+      "Timestamp,Action\r\n2026-12-12T12:00:00.000Z,ISSUE_EQUIPMENT"
+    );
+    expect(mockGenerateAuditLogsCsv).toHaveBeenCalledWith({
+      entityType: "Equipment",
+      action: "CREATE_EQUIPMENT",
+      actorId: undefined,
+      search: "LL-OSC",
+    });
   });
 });

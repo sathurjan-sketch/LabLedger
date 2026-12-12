@@ -3,6 +3,7 @@ import type {
   EquipmentStatus,
   Prisma,
   ReturnCondition,
+  Role,
 } from "@prisma/client";
 import { toCsvString, type CsvCellValue } from "@/lib/csv";
 import { db } from "@/lib/db";
@@ -18,6 +19,44 @@ export interface InventoryReportFilters {
 export interface BorrowingsReportFilters {
   status?: BorrowStatus;
   overdueOnly?: boolean;
+}
+
+export interface AuditLogsReportFilters {
+  entityType?: string;
+  action?: string;
+  actorId?: string;
+  search?: string;
+}
+
+interface AuditLogReportRow {
+  createdAt: Date;
+  action: string;
+  entityType: string;
+  entityId: string;
+  metadata: Prisma.JsonValue | null;
+  actor: {
+    name: string;
+    email: string;
+    role: Role;
+  };
+}
+
+export interface AuditLogReportDbClient {
+  auditLog: {
+    findMany: (args: {
+      where: Prisma.AuditLogWhereInput;
+      orderBy: { createdAt: "desc" };
+      include: {
+        actor: {
+          select: {
+            name: true;
+            email: true;
+            role: true;
+          };
+        };
+      };
+    }) => Promise<AuditLogReportRow[]>;
+  };
 }
 
 interface InventoryReportRow {
@@ -105,6 +144,17 @@ export const BORROWINGS_CSV_HEADERS = [
   "Returned At",
   "Return Condition",
   "Created At",
+] as const;
+
+export const AUDIT_LOGS_CSV_HEADERS = [
+  "Timestamp",
+  "Actor Name",
+  "Actor Email",
+  "Actor Role",
+  "Action",
+  "Entity Type",
+  "Entity ID",
+  "Metadata",
 ] as const;
 
 export async function generateInventoryCsv(
@@ -196,4 +246,68 @@ export async function generateBorrowingsCsv(
   ]);
 
   return toCsvString(BORROWINGS_CSV_HEADERS, rows);
+}
+
+export async function generateAuditLogsCsv(
+  filters: AuditLogsReportFilters = {},
+  options: { client?: AuditLogReportDbClient } = {}
+): Promise<string> {
+  const client: AuditLogReportDbClient =
+    options.client ?? (db as unknown as AuditLogReportDbClient);
+
+  const where: Prisma.AuditLogWhereInput = {};
+  const entityType = filters.entityType?.trim();
+  if (entityType) {
+    where.entityType = entityType;
+  }
+
+  const action = filters.action?.trim();
+  if (action) {
+    where.action = action;
+  }
+
+  const actorId = filters.actorId?.trim();
+  if (actorId) {
+    where.actorId = actorId;
+  }
+
+  const search = filters.search?.trim();
+  if (search) {
+    where.OR = [
+      { entityId: { contains: search, mode: "insensitive" } },
+      { action: { contains: search, mode: "insensitive" } },
+      { entityType: { contains: search, mode: "insensitive" } },
+      { actor: { name: { contains: search, mode: "insensitive" } } },
+      { actor: { email: { contains: search, mode: "insensitive" } } },
+    ];
+  }
+
+  const items = await client.auditLog.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    include: {
+      actor: {
+        select: {
+          name: true,
+          email: true,
+          role: true,
+        },
+      },
+    },
+  });
+
+  const rows: CsvCellValue[][] = items.map((item) => [
+    item.createdAt,
+    item.actor.name,
+    item.actor.email,
+    item.actor.role,
+    item.action,
+    item.entityType,
+    item.entityId,
+    item.metadata !== null && item.metadata !== undefined
+      ? JSON.stringify(item.metadata)
+      : "",
+  ]);
+
+  return toCsvString(AUDIT_LOGS_CSV_HEADERS, rows);
 }

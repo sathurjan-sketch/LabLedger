@@ -1,6 +1,7 @@
 import type {
   BorrowStatus,
   DamageStatus,
+  EquipmentStatus,
   Prisma,
   Role,
 } from "@prisma/client";
@@ -12,6 +13,9 @@ export interface DashboardEquipmentRef {
   assetCode: string;
   name: string;
   serialNumber?: string | null;
+  category?: {
+    name: string;
+  } | null;
   location?: {
     name: string;
   } | null;
@@ -90,8 +94,18 @@ export interface NeedsAttentionItem {
   actionHref: string;
 }
 
+export type ActivityEventType =
+  | "ASSET_REGISTERED"
+  | "BORROW_APPROVED"
+  | "EQUIPMENT_ISSUED"
+  | "EQUIPMENT_RETURNED"
+  | "DAMAGE_REPORTED"
+  | "MAINTENANCE_RESOLVED"
+  | "SYSTEM_EVENT";
+
 export interface RecentActivityItem {
   id: string;
+  eventType: ActivityEventType;
   userName: string;
   userRole?: Role;
   activity: string;
@@ -102,6 +116,46 @@ export interface RecentActivityItem {
   };
   entityMeta?: string;
   timestamp: Date;
+}
+
+export interface CategoryAvailabilityRow {
+  categoryId: string;
+  categoryName: string;
+  total: number;
+  available: number;
+  borrowed: number;
+  maintenance: number;
+  availabilityPercent: number;
+}
+
+export interface RecentlyAddedAssetItem {
+  id: string;
+  assetCode: string;
+  name: string;
+  status: EquipmentStatus;
+  categoryName: string;
+  locationName: string;
+  createdAt: Date;
+}
+
+export interface OperationalBreakdownEquipmentRow {
+  id: string;
+  assetCode: string;
+  name: string;
+  status: EquipmentStatus;
+  createdAt: Date;
+  category: {
+    id: string;
+    name: string;
+  };
+  location: {
+    name: string;
+  };
+}
+
+export interface DashboardOperationalBreakdown {
+  categoryAvailability: CategoryAvailabilityRow[];
+  recentlyAddedAssets: RecentlyAddedAssetItem[];
 }
 
 interface RawDashboardBorrowRow {
@@ -176,6 +230,11 @@ const BORROW_QUEUE_SELECT = {
       assetCode: true,
       name: true,
       serialNumber: true,
+      category: {
+        select: {
+          name: true,
+        },
+      },
       location: {
         select: {
           name: true,
@@ -203,6 +262,11 @@ const DAMAGE_QUEUE_SELECT = {
       assetCode: true,
       name: true,
       serialNumber: true,
+      category: {
+        select: {
+          name: true,
+        },
+      },
       location: {
         select: {
           name: true,
@@ -503,6 +567,99 @@ export function buildNeedsAttentionItems(
   return items;
 }
 
+export function computeOperationalBreakdown(
+  rows: ReadonlyArray<OperationalBreakdownEquipmentRow>,
+  recentLimit = 5
+): DashboardOperationalBreakdown {
+  const byCategory = new Map<
+    string,
+    {
+      categoryId: string;
+      categoryName: string;
+      total: number;
+      available: number;
+      borrowed: number;
+      maintenance: number;
+    }
+  >();
+
+  for (const item of rows) {
+    const existing = byCategory.get(item.category.id) ?? {
+      categoryId: item.category.id,
+      categoryName: item.category.name,
+      total: 0,
+      available: 0,
+      borrowed: 0,
+      maintenance: 0,
+    };
+
+    existing.total += 1;
+    if (item.status === "AVAILABLE") {
+      existing.available += 1;
+    } else if (item.status === "BORROWED") {
+      existing.borrowed += 1;
+    } else {
+      existing.maintenance += 1;
+    }
+    byCategory.set(item.category.id, existing);
+  }
+
+  const categoryAvailability: CategoryAvailabilityRow[] = Array.from(
+    byCategory.values()
+  )
+    .map((entry) => ({
+      ...entry,
+      availabilityPercent:
+        entry.total > 0 ? Math.round((entry.available / entry.total) * 100) : 0,
+    }))
+    .sort((a, b) => a.categoryName.localeCompare(b.categoryName));
+
+  const recentlyAddedAssets: RecentlyAddedAssetItem[] = [...rows]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, recentLimit)
+    .map((item) => ({
+      id: item.id,
+      assetCode: item.assetCode,
+      name: item.name,
+      status: item.status,
+      categoryName: item.category.name,
+      locationName: item.location.name,
+      createdAt: item.createdAt,
+    }));
+
+  return {
+    categoryAvailability,
+    recentlyAddedAssets,
+  };
+}
+
+export async function getDashboardOperationalBreakdown(): Promise<DashboardOperationalBreakdown> {
+  const rows = await db.equipment.findMany({
+    where: { isArchived: false },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      assetCode: true,
+      name: true,
+      status: true,
+      createdAt: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      location: {
+        select: {
+          name: true,
+        },
+      },
+    },
+  });
+
+  return computeOperationalBreakdown(rows, 5);
+}
+
 const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   BOOTSTRAP_ADMIN: "Bootstrapped administrator account",
   UPDATE_PROFILE: "Updated account profile",
@@ -532,6 +689,27 @@ const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   RESOLVE_DAMAGE_REPORT: "Resolved maintenance ticket",
 };
 
+function mapAuditActionToEventType(action: string): ActivityEventType {
+  switch (action) {
+    case "CREATE_EQUIPMENT":
+      return "ASSET_REGISTERED";
+    case "APPROVE_BORROW":
+    case "APPROVE_BORROW_REQUEST":
+      return "BORROW_APPROVED";
+    case "ISSUE_EQUIPMENT":
+      return "EQUIPMENT_ISSUED";
+    case "RETURN_EQUIPMENT":
+      return "EQUIPMENT_RETURNED";
+    case "CREATE_DAMAGE_REPORT":
+    case "VERIFY_DAMAGE_REPORT":
+      return "DAMAGE_REPORTED";
+    case "RESOLVE_DAMAGE_REPORT":
+      return "MAINTENANCE_RESOLVED";
+    default:
+      return "SYSTEM_EVENT";
+  }
+}
+
 function formatAuditAction(action: string): string {
   const known = AUDIT_ACTION_LABELS[action];
   if (known) {
@@ -539,6 +717,19 @@ function formatAuditAction(action: string): string {
   }
   const normalized = action.toLowerCase().replace(/_/g, " ");
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+}
+
+function mapBorrowStatusToEventType(status: BorrowStatus): ActivityEventType {
+  switch (status) {
+    case "APPROVED":
+      return "BORROW_APPROVED";
+    case "ISSUED":
+      return "EQUIPMENT_ISSUED";
+    case "RETURNED":
+      return "EQUIPMENT_RETURNED";
+    default:
+      return "SYSTEM_EVENT";
+  }
 }
 
 function formatBorrowActivity(status: BorrowStatus): string {
@@ -556,6 +747,13 @@ function formatBorrowActivity(status: BorrowStatus): string {
     case "CANCELLED":
       return "Borrow request cancelled";
   }
+}
+
+function mapDamageStatusToEventType(status: DamageStatus): ActivityEventType {
+  if (status === "RESOLVED") {
+    return "MAINTENANCE_RESOLVED";
+  }
+  return "DAMAGE_REPORTED";
 }
 
 function formatDamageActivity(status: DamageStatus): string {
@@ -627,6 +825,7 @@ export async function getRecentDashboardActivity(
     });
 
     const equipmentIds = new Set<string>();
+    const assetCodes = new Set<string>();
     for (const log of logs) {
       if (log.entityType === "Equipment") {
         equipmentIds.add(log.entityId);
@@ -635,20 +834,39 @@ export async function getRecentDashboardActivity(
         if (metaEqId) {
           equipmentIds.add(metaEqId);
         }
+        const metaCode = readMetadataString(log.metadata, "assetCode");
+        if (metaCode) {
+          assetCodes.add(metaCode);
+        }
       }
     }
 
-    const equipmentLookup = new Map<
+    const equipmentById = new Map<
       string,
       { id: string; assetCode: string; name: string }
     >();
-    if (equipmentIds.size > 0) {
+    const equipmentByCode = new Map<
+      string,
+      { id: string; assetCode: string; name: string }
+    >();
+
+    if (equipmentIds.size > 0 || assetCodes.size > 0) {
       const assets = await db.equipment.findMany({
-        where: { id: { in: Array.from(equipmentIds) } },
+        where: {
+          OR: [
+            ...(equipmentIds.size > 0
+              ? [{ id: { in: Array.from(equipmentIds) } }]
+              : []),
+            ...(assetCodes.size > 0
+              ? [{ assetCode: { in: Array.from(assetCodes) } }]
+              : []),
+          ],
+        },
         select: { id: true, assetCode: true, name: true },
       });
       for (const asset of assets) {
-        equipmentLookup.set(asset.id, asset);
+        equipmentById.set(asset.id, asset);
+        equipmentByCode.set(asset.assetCode, asset);
       }
     }
 
@@ -657,12 +875,15 @@ export async function getRecentDashboardActivity(
         log.entityType === "Equipment"
           ? log.entityId
           : readMetadataString(log.metadata, "equipmentId");
-      const asset = linkedEqId ? equipmentLookup.get(linkedEqId) : undefined;
       const metaCode = readMetadataString(log.metadata, "assetCode");
       const metaName = readMetadataString(log.metadata, "name");
+      const asset =
+        (linkedEqId ? equipmentById.get(linkedEqId) : undefined) ??
+        (metaCode ? equipmentByCode.get(metaCode) : undefined);
 
       return {
         id: log.id,
+        eventType: mapAuditActionToEventType(log.action),
         userName: log.actor.name,
         userRole: log.actor.role,
         activity: formatAuditAction(log.action),
@@ -693,7 +914,7 @@ export async function getRecentDashboardActivity(
           select: { id: true, assetCode: true, name: true },
         },
         student: {
-          select: { name: true },
+          select: { name: true, role: true },
         },
       },
     }),
@@ -709,7 +930,7 @@ export async function getRecentDashboardActivity(
           select: { id: true, assetCode: true, name: true },
         },
         reportedBy: {
-          select: { name: true },
+          select: { name: true, role: true },
         },
       },
     }),
@@ -718,14 +939,18 @@ export async function getRecentDashboardActivity(
   const combined: RecentActivityItem[] = [
     ...borrowEvents.map((row) => ({
       id: `borrow-act-${row.id}`,
+      eventType: mapBorrowStatusToEventType(row.status),
       userName: row.student.name,
+      userRole: row.student.role,
       activity: formatBorrowActivity(row.status),
       asset: row.equipment,
       timestamp: row.updatedAt,
     })),
     ...damageEvents.map((row) => ({
       id: `damage-act-${row.id}`,
+      eventType: mapDamageStatusToEventType(row.status),
       userName: row.reportedBy.name,
+      userRole: row.reportedBy.role,
       activity: formatDamageActivity(row.status),
       asset: row.equipment,
       timestamp: row.updatedAt,

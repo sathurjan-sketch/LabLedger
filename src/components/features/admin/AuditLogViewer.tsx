@@ -6,6 +6,7 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Download,
   Loader2,
   ScrollText,
   Search,
@@ -193,16 +194,39 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
     setPage(1);
   }
 
+  const exportQuery = new URLSearchParams();
+  if (entityType !== "ALL") {
+    exportQuery.set("entityType", entityType);
+  }
+  if (actionFilter.trim()) {
+    exportQuery.set("action", actionFilter.trim());
+  }
+  if (search.trim()) {
+    exportQuery.set("search", search.trim());
+  }
+  const auditExportHref = exportQuery.toString()
+    ? `/api/reports/audit-logs?${exportQuery.toString()}`
+    : "/api/reports/audit-logs";
+
   return (
     <div className="space-y-6">
-      <div className="border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-          Audit Logs
-        </h1>
-        <p className="mt-0.5 text-xs text-slate-600">
-          Immutable, append-only record of inventory, custody, maintenance, and
-          access-control operations.
-        </p>
+      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            Audit Logs
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-600">
+            Immutable, append-only record of inventory, custody, maintenance,
+            and access-control operations.
+          </p>
+        </div>
+
+        <Button variant="outline" size="sm" asChild>
+          <a href={auditExportHref} download="labledger-audit-logs.csv">
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Export CSV</span>
+          </a>
+        </Button>
       </div>
 
       {errorMessage ? (

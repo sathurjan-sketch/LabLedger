@@ -238,6 +238,19 @@ const LOCATIONS: ReadonlyArray<{
   },
 ];
 
+function offsetTime(
+  baseMs: number,
+  offset: { days?: number; hours?: number; minutes?: number }
+): Date {
+  const deltaMs =
+    ((offset.days ?? 0) * 24 * 60 +
+      (offset.hours ?? 0) * 60 +
+      (offset.minutes ?? 0)) *
+    60 *
+    1000;
+  return new Date(baseMs + deltaMs);
+}
+
 interface EquipmentSeedSpec {
   readonly assetCode: string;
   readonly name: string;
@@ -246,53 +259,46 @@ interface EquipmentSeedSpec {
   readonly status: EquipmentStatus;
   readonly categoryName: string;
   readonly locationName: string;
+  readonly registeredOffset: { days?: number; hours?: number; minutes?: number };
+  readonly updatedOffset: { days?: number; hours?: number; minutes?: number };
 }
 
 const EQUIPMENT_UNITS: ReadonlyArray<EquipmentSeedSpec> = [
   {
+    assetCode: "LL-3DP-005",
+    name: "Ultimaker S5 Dual-Extrusion 3D Printer",
+    serialNumber: "UM5-0941",
+    description:
+      "Large-format dual-extrusion FDM printer for functional enclosures.",
+    status: "BORROWED",
+    categoryName: "3D Printers & Prototyping",
+    locationName: "FabLab Prototyping Studio",
+    registeredOffset: { days: -16, hours: -2, minutes: -10 },
+    updatedOffset: { days: -6, hours: -2, minutes: -5 },
+  },
+  {
+    assetCode: "LL-VNA-012",
+    name: "Rohde & Schwarz FPC1500 Spectrum Analyzer",
+    serialNumber: "RS-150088",
+    description:
+      "5 kHz to 3 GHz spectrum analyzer with tracking generator and VNA option.",
+    status: "IN_MAINTENANCE",
+    categoryName: "Oscilloscopes & Signal Analyzers",
+    locationName: "RF & Wireless Lab",
+    registeredOffset: { days: -15, hours: -4, minutes: -25 },
+    updatedOffset: { days: -2, hours: -4, minutes: -15 },
+  },
+  {
     assetCode: "LL-OSC-204",
     name: "Tektronix MDO3024",
     serialNumber: "C023419",
-    description: "Mixed Domain Oscilloscope, 4ch, 200 MHz, integrated spectrum analyzer.",
+    description:
+      "Mixed Domain Oscilloscope, 4ch, 200 MHz, integrated spectrum analyzer.",
     status: "AVAILABLE",
     categoryName: "Oscilloscopes & Signal Analyzers",
     locationName: "Main Electronics Lab",
-  },
-  {
-    assetCode: "LL-LGC-112",
-    name: "Saleae Logic Pro 16",
-    serialNumber: "SL-88412",
-    description: "16-channel USB logic analyzer with analog capture and protocol decoders.",
-    status: "AVAILABLE",
-    categoryName: "Multimeters & Bench Tools",
-    locationName: "Main Electronics Lab",
-  },
-  {
-    assetCode: "LL-MCU-301",
-    name: "STM32 Nucleo-H743ZI Kit",
-    serialNumber: "ST-99201",
-    description: "ARM Cortex-M7 development kit with ST-LINK/V2-1 debugger and jumper pack.",
-    status: "AVAILABLE",
-    categoryName: "Microcontrollers & Dev Boards",
-    locationName: "Main Electronics Lab",
-  },
-  {
-    assetCode: "LL-GEN-115",
-    name: "Keysight 33500B Waveform Generator",
-    serialNumber: "MY578014",
-    description: "30 MHz dual-channel function and arbitrary waveform generator.",
-    status: "AVAILABLE",
-    categoryName: "Oscilloscopes & Signal Analyzers",
-    locationName: "RF & Wireless Lab",
-  },
-  {
-    assetCode: "LL-DMM-410",
-    name: "Fluke 87V Industrial Multimeter",
-    serialNumber: "FL-44019",
-    description: "True-RMS industrial digital multimeter with temperature probe.",
-    status: "AVAILABLE",
-    categoryName: "Multimeters & Bench Tools",
-    locationName: "Instrument Tool Crib",
+    registeredOffset: { days: -14, hours: -3, minutes: -15 },
+    updatedOffset: { days: -14, hours: -3, minutes: -15 },
   },
   {
     assetCode: "LL-PWR-089",
@@ -302,33 +308,68 @@ const EQUIPMENT_UNITS: ReadonlyArray<EquipmentSeedSpec> = [
     status: "BORROWED",
     categoryName: "Power Supplies & Loads",
     locationName: "Main Electronics Lab",
+    registeredOffset: { days: -13, hours: -1, minutes: -40 },
+    updatedOffset: { days: -2, hours: -3, minutes: -10 },
   },
   {
-    assetCode: "LL-3DP-005",
-    name: "Ultimaker S5 Dual-Extrusion 3D Printer",
-    serialNumber: "UM5-0941",
-    description: "Large-format dual-extrusion FDM printer for functional enclosures.",
-    status: "BORROWED",
-    categoryName: "3D Printers & Prototyping",
-    locationName: "FabLab Prototyping Studio",
+    assetCode: "LL-LGC-112",
+    name: "Saleae Logic Pro 16",
+    serialNumber: "SL-88412",
+    description:
+      "16-channel USB logic analyzer with analog capture and protocol decoders.",
+    status: "AVAILABLE",
+    categoryName: "Multimeters & Bench Tools",
+    locationName: "Main Electronics Lab",
+    registeredOffset: { days: -12, hours: -5, minutes: -5 },
+    updatedOffset: { days: -12, hours: -5, minutes: -5 },
   },
   {
-    assetCode: "LL-VNA-012",
-    name: "Rohde & Schwarz FPC1500 Spectrum Analyzer",
-    serialNumber: "RS-150088",
-    description: "5 kHz to 3 GHz spectrum analyzer with tracking generator and VNA option.",
-    status: "IN_MAINTENANCE",
-    categoryName: "Oscilloscopes & Signal Analyzers",
-    locationName: "RF & Wireless Lab",
+    assetCode: "LL-MCU-301",
+    name: "STM32 Nucleo-H743ZI Kit",
+    serialNumber: "ST-99201",
+    description:
+      "ARM Cortex-M7 development kit with ST-LINK/V2-1 debugger and jumper pack.",
+    status: "AVAILABLE",
+    categoryName: "Microcontrollers & Dev Boards",
+    locationName: "Main Electronics Lab",
+    registeredOffset: { days: -11, hours: -6, minutes: -20 },
+    updatedOffset: { days: -6, hours: -4, minutes: -30 },
   },
   {
     assetCode: "LL-OSC-108",
     name: "Rigol DS1054Z Digital Oscilloscope",
     serialNumber: "DS1ZA2219",
-    description: "4-channel 50 MHz digital storage oscilloscope with 4 passive probes.",
+    description:
+      "4-channel 50 MHz digital storage oscilloscope with 4 passive probes.",
     status: "DAMAGED",
     categoryName: "Oscilloscopes & Signal Analyzers",
     locationName: "Instrument Tool Crib",
+    registeredOffset: { days: -9, hours: -2, minutes: -35 },
+    updatedOffset: { days: -2, hours: -18, minutes: -10 },
+  },
+  {
+    assetCode: "LL-GEN-115",
+    name: "Keysight 33500B Waveform Generator",
+    serialNumber: "MY578014",
+    description:
+      "30 MHz dual-channel function and arbitrary waveform generator.",
+    status: "AVAILABLE",
+    categoryName: "Oscilloscopes & Signal Analyzers",
+    locationName: "RF & Wireless Lab",
+    registeredOffset: { days: -7, hours: -4, minutes: -50 },
+    updatedOffset: { days: -7, hours: -4, minutes: -50 },
+  },
+  {
+    assetCode: "LL-DMM-410",
+    name: "Fluke 87V Industrial Multimeter",
+    serialNumber: "FL-44019",
+    description:
+      "True-RMS industrial digital multimeter with temperature probe.",
+    status: "AVAILABLE",
+    categoryName: "Multimeters & Bench Tools",
+    locationName: "Instrument Tool Crib",
+    registeredOffset: { days: -5, hours: -3, minutes: -12 },
+    updatedOffset: { days: -5, hours: -3, minutes: -12 },
   },
   {
     assetCode: "LL-PWR-042",
@@ -338,22 +379,24 @@ const EQUIPMENT_UNITS: ReadonlyArray<EquipmentSeedSpec> = [
     status: "AVAILABLE",
     categoryName: "Power Supplies & Loads",
     locationName: "Instrument Tool Crib",
+    registeredOffset: { days: -1, hours: -2, minutes: -18 },
+    updatedOffset: { days: -1, hours: -2, minutes: -18 },
   },
 ];
-
-function daysFromNow(days: number): Date {
-  return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-}
 
 async function main(): Promise<void> {
   loadEnvSafely();
 
   const prisma = new PrismaClient();
   const clerkSecretKey = process.env.CLERK_SECRET_KEY;
+  const nowMs = Date.now();
 
   try {
     // Step A — Create/sync verified Clerk demo accounts & upsert into PostgreSQL
-    const userByKey: Record<DemoAccountSpec["key"], { id: string; email: string }> = {
+    const userByKey: Record<
+      DemoAccountSpec["key"],
+      { id: string; email: string }
+    > = {
       admin: { id: "", email: "" },
       assistant: { id: "", email: "" },
       student: { id: "", email: "" },
@@ -411,7 +454,7 @@ async function main(): Promise<void> {
       locationIdByName.set(saved.name, saved.id);
     }
 
-    // Step C — Seed Individual Equipment Units (10)
+    // Step C — Seed Individual Equipment Units (10) with staggered historical timestamps
     const equipmentIdByCode = new Map<string, string>();
     for (const unit of EQUIPMENT_UNITS) {
       const categoryId = categoryIdByName.get(unit.categoryName);
@@ -419,6 +462,9 @@ async function main(): Promise<void> {
       if (!categoryId || !locationId) {
         throw new Error(`Missing category or location for ${unit.assetCode}`);
       }
+
+      const createdAt = offsetTime(nowMs, unit.registeredOffset);
+      const updatedAt = offsetTime(nowMs, unit.updatedOffset);
 
       const saved = await prisma.equipment.upsert({
         where: { assetCode: unit.assetCode },
@@ -430,6 +476,8 @@ async function main(): Promise<void> {
           isArchived: false,
           categoryId,
           locationId,
+          createdAt,
+          updatedAt,
         },
         create: {
           assetCode: unit.assetCode,
@@ -440,6 +488,8 @@ async function main(): Promise<void> {
           isArchived: false,
           categoryId,
           locationId,
+          createdAt,
+          updatedAt,
         },
       });
       equipmentIdByCode.set(saved.assetCode, saved.id);
@@ -457,7 +507,7 @@ async function main(): Promise<void> {
     const assistant = userByKey.assistant;
     const student = userByKey.student;
 
-    // Step D — Seed Borrowing Requests (5)
+    // Step D — Seed Borrowing Requests (5) with causally consistent timelines
     interface BorrowSeedSpec {
       readonly id: string;
       readonly equipmentId: string;
@@ -472,23 +522,27 @@ async function main(): Promise<void> {
       readonly returnedAt: Date | null;
       readonly returnCondition: ReturnCondition | null;
       readonly returnNotes: string | null;
+      readonly createdAt: Date;
+      readonly updatedAt: Date;
     }
 
     const borrowSeeds: ReadonlyArray<BorrowSeedSpec> = [
       {
-        id: "seed_borrow_01",
-        equipmentId: getEquipmentId("LL-PWR-089"),
+        id: "seed_borrow_05",
+        equipmentId: getEquipmentId("LL-MCU-301"),
         studentId: student.id,
         approvedById: assistant.id,
         issuedById: assistant.id,
-        returnedToId: null,
-        status: "ISSUED",
-        purpose: "Senior capstone power rail characterization",
-        dueDate: daysFromNow(3),
-        issuedAt: daysFromNow(-2),
-        returnedAt: null,
-        returnCondition: null,
-        returnNotes: null,
+        returnedToId: assistant.id,
+        status: "RETURNED",
+        purpose: "Embedded firmware prototyping lab",
+        createdAt: offsetTime(nowMs, { days: -10, hours: -2, minutes: -15 }),
+        issuedAt: offsetTime(nowMs, { days: -9, hours: -22, minutes: -5 }),
+        dueDate: offsetTime(nowMs, { days: -5, hours: -1 }),
+        returnedAt: offsetTime(nowMs, { days: -6, hours: -4, minutes: -30 }),
+        updatedAt: offsetTime(nowMs, { days: -6, hours: -4, minutes: -30 }),
+        returnCondition: "GOOD",
+        returnNotes: "Returned complete with USB cable and jumper pack",
       },
       {
         id: "seed_borrow_02",
@@ -499,24 +553,28 @@ async function main(): Promise<void> {
         returnedToId: null,
         status: "ISSUED",
         purpose: "Custom sensor enclosure fabrication",
-        dueDate: daysFromNow(-2),
-        issuedAt: daysFromNow(-6),
+        createdAt: offsetTime(nowMs, { days: -6, hours: -5, minutes: -20 }),
+        issuedAt: offsetTime(nowMs, { days: -6, hours: -2, minutes: -5 }),
+        dueDate: offsetTime(nowMs, { days: -2, hours: -3 }),
         returnedAt: null,
+        updatedAt: offsetTime(nowMs, { days: -6, hours: -2, minutes: -5 }),
         returnCondition: null,
         returnNotes: null,
       },
       {
-        id: "seed_borrow_03",
-        equipmentId: getEquipmentId("LL-OSC-204"),
+        id: "seed_borrow_01",
+        equipmentId: getEquipmentId("LL-PWR-089"),
         studentId: student.id,
-        approvedById: null,
-        issuedById: null,
+        approvedById: assistant.id,
+        issuedById: assistant.id,
         returnedToId: null,
-        status: "PENDING",
-        purpose: "SPI bus timing verification for embedded lab",
-        dueDate: daysFromNow(4),
-        issuedAt: null,
+        status: "ISSUED",
+        purpose: "Senior capstone power rail characterization",
+        createdAt: offsetTime(nowMs, { days: -2, hours: -6, minutes: -45 }),
+        issuedAt: offsetTime(nowMs, { days: -2, hours: -3, minutes: -10 }),
+        dueDate: offsetTime(nowMs, { days: 3, hours: 2 }),
         returnedAt: null,
+        updatedAt: offsetTime(nowMs, { days: -2, hours: -3, minutes: -10 }),
         returnCondition: null,
         returnNotes: null,
       },
@@ -529,26 +587,30 @@ async function main(): Promise<void> {
         returnedToId: null,
         status: "APPROVED",
         purpose: "UART/I2C protocol debugging",
-        dueDate: daysFromNow(5),
+        createdAt: offsetTime(nowMs, { days: -1, hours: -7, minutes: -30 }),
         issuedAt: null,
+        dueDate: offsetTime(nowMs, { days: 5, hours: 1 }),
         returnedAt: null,
+        updatedAt: offsetTime(nowMs, { days: -1, hours: -4, minutes: -20 }),
         returnCondition: null,
         returnNotes: null,
       },
       {
-        id: "seed_borrow_05",
-        equipmentId: getEquipmentId("LL-MCU-301"),
+        id: "seed_borrow_03",
+        equipmentId: getEquipmentId("LL-OSC-204"),
         studentId: student.id,
-        approvedById: assistant.id,
-        issuedById: assistant.id,
-        returnedToId: assistant.id,
-        status: "RETURNED",
-        purpose: "Embedded firmware prototyping lab",
-        dueDate: daysFromNow(-5),
-        issuedAt: daysFromNow(-10),
-        returnedAt: daysFromNow(-6),
-        returnCondition: "GOOD",
-        returnNotes: "Returned complete with USB cable and jumper pack",
+        approvedById: null,
+        issuedById: null,
+        returnedToId: null,
+        status: "PENDING",
+        purpose: "SPI bus timing verification for embedded lab",
+        createdAt: offsetTime(nowMs, { hours: -3, minutes: -15 }),
+        issuedAt: null,
+        dueDate: offsetTime(nowMs, { days: 4, hours: 3 }),
+        returnedAt: null,
+        updatedAt: offsetTime(nowMs, { hours: -3, minutes: -15 }),
+        returnCondition: null,
+        returnNotes: null,
       },
     ];
 
@@ -568,12 +630,14 @@ async function main(): Promise<void> {
           returnedAt: borrow.returnedAt,
           returnCondition: borrow.returnCondition,
           returnNotes: borrow.returnNotes,
+          createdAt: borrow.createdAt,
+          updatedAt: borrow.updatedAt,
         },
         create: borrow,
       });
     }
 
-    // Seed Damage Reports (3)
+    // Step E — Seed Damage Reports (3) with staggered historical timestamps
     interface DamageSeedSpec {
       readonly id: string;
       readonly equipmentId: string;
@@ -582,6 +646,8 @@ async function main(): Promise<void> {
       readonly status: DamageStatus;
       readonly description: string;
       readonly repairNotes: string | null;
+      readonly createdAt: Date;
+      readonly updatedAt: Date;
     }
 
     const damageSeeds: ReadonlyArray<DamageSeedSpec> = [
@@ -595,6 +661,8 @@ async function main(): Promise<void> {
           "RF N-type input connector loose; calibration drift above 1.2 GHz",
         repairNotes:
           "Replacement connector ordered and scheduled for bench recalibration",
+        createdAt: offsetTime(nowMs, { days: -4, hours: -3, minutes: -10 }),
+        updatedAt: offsetTime(nowMs, { days: -2, hours: -4, minutes: -15 }),
       },
       {
         id: "seed_damage_02",
@@ -605,6 +673,8 @@ async function main(): Promise<void> {
         description:
           "Channel 2 BNC input shows intermittent vertical offset",
         repairNotes: null,
+        createdAt: offsetTime(nowMs, { days: -3, hours: -5, minutes: -25 }),
+        updatedAt: offsetTime(nowMs, { days: -2, hours: -18, minutes: -10 }),
       },
       {
         id: "seed_damage_03",
@@ -614,6 +684,8 @@ async function main(): Promise<void> {
         status: "PENDING_VERIFICATION",
         description: "Backlight flickers intermittently in resistance mode",
         repairNotes: null,
+        createdAt: offsetTime(nowMs, { minutes: -45 }),
+        updatedAt: offsetTime(nowMs, { minutes: -45 }),
       },
     ];
 
@@ -627,12 +699,14 @@ async function main(): Promise<void> {
           status: report.status,
           description: report.description,
           repairNotes: report.repairNotes,
+          createdAt: report.createdAt,
+          updatedAt: report.updatedAt,
         },
         create: report,
       });
     }
 
-    // Seed Audit Logs (6 — idempotent append-only via upsert with empty update)
+    // Step F — Seed Audit Logs (9 chronologically consistent operational records)
     interface AuditSeedSpec {
       readonly id: string;
       readonly actorId: string;
@@ -640,40 +714,61 @@ async function main(): Promise<void> {
       readonly entityType: string;
       readonly entityId: string;
       readonly metadata: Prisma.InputJsonValue;
+      readonly createdAt: Date;
     }
 
     const auditSeeds: ReadonlyArray<AuditSeedSpec> = [
       {
         id: "seed_audit_01",
         actorId: admin.id,
-        action: "SEED_DEMO_ADMIN",
-        entityType: "User",
-        entityId: admin.id,
-        metadata: { email: admin.email, role: "ADMIN" },
-      },
-      {
-        id: "seed_audit_02",
-        actorId: admin.id,
         action: "CREATE_EQUIPMENT",
         entityType: "Equipment",
         entityId: getEquipmentId("LL-OSC-204"),
-        metadata: { assetCode: "LL-OSC-204", name: "Tektronix MDO3024" },
+        metadata: {
+          equipmentId: getEquipmentId("LL-OSC-204"),
+          assetCode: "LL-OSC-204",
+          name: "Tektronix MDO3024",
+        },
+        createdAt: offsetTime(nowMs, { days: -14, hours: -3, minutes: -15 }),
+      },
+      {
+        id: "seed_audit_02",
+        actorId: assistant.id,
+        action: "RETURN_EQUIPMENT",
+        entityType: "BorrowRequest",
+        entityId: "seed_borrow_05",
+        metadata: {
+          equipmentId: getEquipmentId("LL-MCU-301"),
+          assetCode: "LL-MCU-301",
+          returnCondition: "GOOD",
+        },
+        createdAt: offsetTime(nowMs, { days: -6, hours: -4, minutes: -30 }),
       },
       {
         id: "seed_audit_03",
         actorId: assistant.id,
-        action: "APPROVE_BORROW_REQUEST",
+        action: "ISSUE_EQUIPMENT",
         entityType: "BorrowRequest",
-        entityId: "seed_borrow_04",
-        metadata: { assetCode: "LL-LGC-112", studentEmail: student.email },
+        entityId: "seed_borrow_02",
+        metadata: {
+          equipmentId: getEquipmentId("LL-3DP-005"),
+          assetCode: "LL-3DP-005",
+          studentEmail: student.email,
+        },
+        createdAt: offsetTime(nowMs, { days: -6, hours: -2, minutes: -5 }),
       },
       {
         id: "seed_audit_04",
         actorId: assistant.id,
-        action: "ISSUE_EQUIPMENT",
-        entityType: "BorrowRequest",
-        entityId: "seed_borrow_01",
-        metadata: { assetCode: "LL-PWR-089", studentEmail: student.email },
+        action: "CREATE_DAMAGE_REPORT",
+        entityType: "DamageReport",
+        entityId: "seed_damage_01",
+        metadata: {
+          equipmentId: getEquipmentId("LL-VNA-012"),
+          assetCode: "LL-VNA-012",
+          status: "VERIFIED",
+        },
+        createdAt: offsetTime(nowMs, { days: -4, hours: -3, minutes: -10 }),
       },
       {
         id: "seed_audit_05",
@@ -682,24 +777,89 @@ async function main(): Promise<void> {
         entityType: "DamageReport",
         entityId: "seed_damage_01",
         metadata: {
+          equipmentId: getEquipmentId("LL-VNA-012"),
           assetCode: "LL-VNA-012",
           targetEquipmentStatus: "IN_MAINTENANCE",
         },
+        createdAt: offsetTime(nowMs, { days: -2, hours: -4, minutes: -15 }),
       },
       {
         id: "seed_audit_06",
         actorId: assistant.id,
-        action: "RETURN_EQUIPMENT",
+        action: "ISSUE_EQUIPMENT",
         entityType: "BorrowRequest",
-        entityId: "seed_borrow_05",
-        metadata: { assetCode: "LL-MCU-301", returnCondition: "GOOD" },
+        entityId: "seed_borrow_01",
+        metadata: {
+          equipmentId: getEquipmentId("LL-PWR-089"),
+          assetCode: "LL-PWR-089",
+          studentEmail: student.email,
+        },
+        createdAt: offsetTime(nowMs, { days: -2, hours: -3, minutes: -10 }),
+      },
+      {
+        id: "seed_audit_07",
+        actorId: assistant.id,
+        action: "APPROVE_BORROW_REQUEST",
+        entityType: "BorrowRequest",
+        entityId: "seed_borrow_04",
+        metadata: {
+          equipmentId: getEquipmentId("LL-LGC-112"),
+          assetCode: "LL-LGC-112",
+          studentEmail: student.email,
+        },
+        createdAt: offsetTime(nowMs, { days: -1, hours: -4, minutes: -20 }),
+      },
+      {
+        id: "seed_audit_08",
+        actorId: admin.id,
+        action: "CREATE_EQUIPMENT",
+        entityType: "Equipment",
+        entityId: getEquipmentId("LL-PWR-042"),
+        metadata: {
+          equipmentId: getEquipmentId("LL-PWR-042"),
+          assetCode: "LL-PWR-042",
+          name: "Rigol DP832 Programmable DC Power Supply",
+        },
+        createdAt: offsetTime(nowMs, { days: -1, hours: -2, minutes: -18 }),
+      },
+      {
+        id: "seed_audit_09",
+        actorId: student.id,
+        action: "CREATE_BORROW_REQUEST",
+        entityType: "BorrowRequest",
+        entityId: "seed_borrow_03",
+        metadata: {
+          equipmentId: getEquipmentId("LL-OSC-204"),
+          assetCode: "LL-OSC-204",
+        },
+        createdAt: offsetTime(nowMs, { hours: -3, minutes: -15 }),
+      },
+      {
+        id: "seed_audit_10",
+        actorId: student.id,
+        action: "CREATE_DAMAGE_REPORT",
+        entityType: "DamageReport",
+        entityId: "seed_damage_03",
+        metadata: {
+          equipmentId: getEquipmentId("LL-DMM-410"),
+          assetCode: "LL-DMM-410",
+          status: "PENDING_VERIFICATION",
+        },
+        createdAt: offsetTime(nowMs, { minutes: -45 }),
       },
     ];
 
     for (const log of auditSeeds) {
       await prisma.auditLog.upsert({
         where: { id: log.id },
-        update: {},
+        update: {
+          actorId: log.actorId,
+          action: log.action,
+          entityType: log.entityType,
+          entityId: log.entityId,
+          metadata: log.metadata,
+          createdAt: log.createdAt,
+        },
         create: log,
       });
     }

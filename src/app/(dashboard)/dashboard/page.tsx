@@ -1,11 +1,14 @@
 import { redirect } from "next/navigation";
+import { CategoryAvailabilityCard } from "@/components/features/dashboard/CategoryAvailabilityCard";
 import { NeedsAttentionTable } from "@/components/features/dashboard/NeedsAttentionTable";
 import { RecentActivityPanel } from "@/components/features/dashboard/RecentActivityPanel";
+import { RecentlyAddedAssetsCard } from "@/components/features/dashboard/RecentlyAddedAssetsCard";
 import { requireUser } from "@/lib/auth";
 import { UnauthorizedError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import {
   buildNeedsAttentionItems,
+  getDashboardOperationalBreakdown,
   getDashboardSummary,
   getRecentDashboardActivity,
   getStudentPendingDamageReports,
@@ -36,17 +39,19 @@ export default async function DashboardPage() {
   const isAdmin = user.role === "ADMIN";
   const isStudent = user.role === "STUDENT";
 
-  const [summary, recentActivities, studentPendingDamage] = await Promise.all([
-    getDashboardSummary({
-      id: user.id,
-      role: user.role,
-    }),
-    getRecentDashboardActivity({
-      id: user.id,
-      role: user.role,
-    }),
-    isStudent ? getStudentPendingDamageReports(user.id) : Promise.resolve([]),
-  ]);
+  const [summary, operationalBreakdown, recentActivities, studentPendingDamage] =
+    await Promise.all([
+      getDashboardSummary({
+        id: user.id,
+        role: user.role,
+      }),
+      getDashboardOperationalBreakdown(),
+      getRecentDashboardActivity({
+        id: user.id,
+        role: user.role,
+      }),
+      isStudent ? getStudentPendingDamageReports(user.id) : Promise.resolve([]),
+    ]);
 
   const isStaff = summary.roleScope === "STAFF";
   const needsAttentionItems = buildNeedsAttentionItems(
@@ -54,29 +59,38 @@ export default async function DashboardPage() {
     studentPendingDamage
   );
   const hasOverdue = summary.metrics.overdueLoans > 0;
+  const availabilityPercent =
+    summary.inventory.totalEquipment > 0
+      ? Math.round(
+          (summary.inventory.availableEquipment /
+            summary.inventory.totalEquipment) *
+            100
+        )
+      : 0;
   const formattedToday = formatHeaderDate(new Date());
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-5">
-      {/* Page Header */}
-      <header className="flex flex-col gap-1 border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-          Laboratory Overview
-        </h1>
-        <p className="text-xs text-slate-600">
-          <span>{formattedToday}</span>
-          <span className="mx-2 text-slate-300" aria-hidden="true">
-            •
-          </span>
-          <span>
-            {isStaff
-              ? "Real-time equipment custody, active loans, and maintenance status"
-              : "Real-time laboratory availability, your active loans, and fault reports"}
-          </span>
-        </p>
+      {/* Row 1: Header & Operational Metrics Strip */}
+      <header className="flex flex-col gap-2 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            Laboratory Overview
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-600">
+            Engineering Faculty • Main Laboratory Operations • {formattedToday}
+          </p>
+        </div>
+
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-emerald-600"
+            aria-hidden="true"
+          />
+          <span>Operational</span>
+        </span>
       </header>
 
-      {/* Compact 4-Column Operational Metrics Strip */}
       <section
         aria-label="Operational metrics"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -87,21 +101,20 @@ export default async function DashboardPage() {
             {summary.inventory.totalEquipment}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            {summary.inventory.availableEquipment} available
+            {summary.inventory.availableEquipment} available (
+            {availabilityPercent}%)
           </p>
         </div>
 
         <div className="rounded-md border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">
-            Equipment Currently Issued
-          </p>
+          <p className="text-xs font-medium text-slate-500">On Loan</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
             {summary.inventory.borrowedEquipment}
           </p>
           <p className="mt-1 text-xs text-slate-600">
             {isStaff
               ? `${summary.metrics.pendingApprovals} pending borrow approvals`
-              : `${summary.metrics.activeLoans} currently issued to you`}
+              : `${summary.metrics.activeLoans} issued to your account`}
           </p>
         </div>
 
@@ -142,25 +155,31 @@ export default async function DashboardPage() {
         </div>
 
         <div className="rounded-md border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">
-            Open Maintenance Requests
-          </p>
+          <p className="text-xs font-medium text-slate-500">Maintenance</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
-            {summary.metrics.openDamageReports}
+            {summary.inventory.damagedOrMaintenanceEquipment}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            {summary.inventory.damagedOrMaintenanceEquipment} units offline ·{" "}
+            {summary.metrics.openDamageReports} open requests ·{" "}
             {summary.metrics.pendingVerificationReports} awaiting verification
           </p>
         </div>
       </section>
 
-      {/* Main Split: Consolidated Operational Table + Compact Activity Log */}
-      <div className="grid items-start gap-5 xl:grid-cols-12">
-        <div className="min-w-0 xl:col-span-8">
-          <NeedsAttentionTable items={needsAttentionItems} isStaff={isStaff} />
+      {/* Row 2: Full-Width Needs Attention Operational Table */}
+      <NeedsAttentionTable items={needsAttentionItems} isStaff={isStaff} />
+
+      {/* Row 3: Balanced 2-Column Operational Breakdown */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
+          <CategoryAvailabilityCard
+            categories={operationalBreakdown.categoryAvailability}
+          />
+          <RecentlyAddedAssetsCard
+            assets={operationalBreakdown.recentlyAddedAssets}
+          />
         </div>
-        <div className="min-w-0 xl:col-span-4">
+        <div className="min-w-0 lg:col-span-5">
           <RecentActivityPanel
             items={recentActivities}
             viewAllHref={isAdmin ? "/admin/audit-logs" : "/borrowings"}

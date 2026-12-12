@@ -2,6 +2,7 @@ import type { BorrowStatus, DamageStatus, Prisma } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildNeedsAttentionItems,
+  computeOperationalBreakdown,
   getDashboardSummary,
   type DashboardDbClient,
 } from "@/server/services/dashboard.service";
@@ -259,6 +260,66 @@ describe("getDashboardSummary (F-07)", () => {
       "View Loan",
       "View Request",
       "View Report",
+    ]);
+  });
+
+  it("computes category availability percentages and top recently added assets", () => {
+    const breakdown = computeOperationalBreakdown(
+      [
+        {
+          id: "eq_1",
+          assetCode: "LL-OSC-204",
+          name: "Tektronix MDO3024",
+          status: "AVAILABLE",
+          createdAt: new Date("2026-12-01T10:00:00.000Z"),
+          category: { id: "cat_osc", name: "Oscilloscopes" },
+          location: { name: "Main Electronics Lab" },
+        },
+        {
+          id: "eq_2",
+          assetCode: "LL-OSC-108",
+          name: "Rigol DS1054Z",
+          status: "DAMAGED",
+          createdAt: new Date("2026-12-05T10:00:00.000Z"),
+          category: { id: "cat_osc", name: "Oscilloscopes" },
+          location: { name: "Tool Crib" },
+        },
+        {
+          id: "eq_3",
+          assetCode: "LL-PWR-042",
+          name: "Rigol DP832",
+          status: "AVAILABLE",
+          createdAt: new Date("2026-12-11T10:00:00.000Z"),
+          category: { id: "cat_pwr", name: "Power Supplies" },
+          location: { name: "Tool Crib" },
+        },
+      ],
+      2
+    );
+
+    expect(breakdown.categoryAvailability).toEqual([
+      {
+        categoryId: "cat_osc",
+        categoryName: "Oscilloscopes",
+        total: 2,
+        available: 1,
+        borrowed: 0,
+        maintenance: 1,
+        availabilityPercent: 50,
+      },
+      {
+        categoryId: "cat_pwr",
+        categoryName: "Power Supplies",
+        total: 1,
+        available: 1,
+        borrowed: 0,
+        maintenance: 0,
+        availabilityPercent: 100,
+      },
+    ]);
+    expect(breakdown.recentlyAddedAssets.map((a) => a.assetCode)).toEqual([
+      "LL-PWR-042",
+      "LL-OSC-108",
     ]);
   });
 });

@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { escapeCsvCell, toCsvString } from "@/lib/csv";
 import {
+  generateAuditLogsCsv,
   generateBorrowingsCsv,
   generateInventoryCsv,
+  type AuditLogReportDbClient,
   type ReportDbClient,
 } from "@/server/services/report.service";
 
@@ -120,5 +122,48 @@ describe("Report service (F-08)", () => {
       "Request ID,Asset Code,Equipment Name,Student Name,Student Email,Status,Overdue,Due Date,Approved By,Issued At,Returned At,Return Condition,Created At"
     );
     expect(lines[1]).toContain("'+Ada,ada@uni.edu,ISSUED,Yes,");
+  });
+
+  it("generates sanitized audit logs CSV with formula-injection protection", async () => {
+    const findManyAuditLogs = vi.fn(async () => [
+      {
+        createdAt: FIXED_NOW,
+        action: "ISSUE_EQUIPMENT",
+        entityType: "BorrowRequest",
+        entityId: "seed_borrow_01",
+        metadata: { assetCode: "=LL-PWR-089" },
+        actor: {
+          name: "+Marcus Chen",
+          email: "assistant.demo+clerk_test@example.com",
+          role: "LAB_ASSISTANT" as const,
+        },
+      },
+    ]);
+
+    const client: AuditLogReportDbClient = {
+      auditLog: { findMany: findManyAuditLogs },
+    };
+
+    const csv = await generateAuditLogsCsv(
+      { entityType: "BorrowRequest", search: "LL-PWR" },
+      { client }
+    );
+
+    expect(findManyAuditLogs).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          entityType: "BorrowRequest",
+        }),
+        orderBy: { createdAt: "desc" },
+      })
+    );
+
+    const lines = csv.split("\r\n");
+    expect(lines[0]).toBe(
+      "Timestamp,Actor Name,Actor Email,Actor Role,Action,Entity Type,Entity ID,Metadata"
+    );
+    expect(lines[1]).toContain(
+      "2026-12-12T12:00:00.000Z,'+Marcus Chen,assistant.demo+clerk_test@example.com,LAB_ASSISTANT,ISSUE_EQUIPMENT,BorrowRequest,seed_borrow_01,"
+    );
   });
 });

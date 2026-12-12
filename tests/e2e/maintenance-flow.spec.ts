@@ -29,6 +29,7 @@ test.describe("Maintenance, Reports, Audit Logs & 404 E2E flow", () => {
       { method: "GET", path: "/api/dashboard" },
       { method: "GET", path: "/api/reports/inventory" },
       { method: "GET", path: "/api/reports/borrowings" },
+      { method: "GET", path: "/api/reports/audit-logs" },
       { method: "GET", path: "/api/audit-logs" },
     ];
 

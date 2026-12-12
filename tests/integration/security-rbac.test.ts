@@ -74,6 +74,7 @@ describe("Security & RBAC static and runtime audit (T-042)", () => {
       "src/app/api/locations/[id]/route.ts",
       "src/app/api/equipment/[id]/archive/route.ts",
       "src/app/api/audit-logs/route.ts",
+      "src/app/api/reports/audit-logs/route.ts",
     ];
 
     for (const rel of adminOnlyRoutes) {

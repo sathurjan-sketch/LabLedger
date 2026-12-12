@@ -2,8 +2,8 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { BorrowStatusBadge } from "@/components/features/borrowings/BorrowStatusBadge";
 import { DamageStatusBadge } from "@/components/features/maintenance/DamageStatusBadge";
-import type { NeedsAttentionItem } from "@/server/services/dashboard.service";
 import { cn } from "@/lib/utils";
+import type { NeedsAttentionItem } from "@/server/services/dashboard.service";
 
 export interface NeedsAttentionTableProps {
   items: ReadonlyArray<NeedsAttentionItem>;
@@ -25,7 +25,7 @@ export function NeedsAttentionTable({
   return (
     <section
       aria-labelledby="needs-attention-heading"
-      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+      className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -41,13 +41,13 @@ export function NeedsAttentionTable({
         </div>
         <p className="text-xs text-slate-500">
           {isStaff
-            ? "Overdue returns, pending loan approvals, and unverified damage reports"
-            : "Your overdue returns, pending loan requests, and unverified reports"}
+            ? "Overdue returns, pending borrow requests, and damage reports awaiting verification"
+            : "Your overdue returns, pending loan requests, and unverified fault reports"}
         </p>
       </div>
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+        <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
           <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700">
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
           </div>
@@ -61,31 +61,49 @@ export function NeedsAttentionTable({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[860px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5">
+                <th
+                  scope="col"
+                  className="min-w-[115px] whitespace-nowrap px-3.5 py-2.5"
+                >
                   Asset ID
                 </th>
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5">
+                <th
+                  scope="col"
+                  className="min-w-[220px] whitespace-nowrap px-3.5 py-2.5"
+                >
                   Equipment Name
                 </th>
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5">
+                <th
+                  scope="col"
+                  className="min-w-[160px] whitespace-nowrap px-3.5 py-2.5"
+                >
                   Issue Type
                 </th>
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5">
-                  Requested By / Assigned User
+                <th
+                  scope="col"
+                  className="min-w-[170px] whitespace-nowrap px-3.5 py-2.5"
+                >
+                  Requested By / Custodian
                 </th>
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5">
+                <th
+                  scope="col"
+                  className="min-w-[125px] whitespace-nowrap px-3.5 py-2.5"
+                >
                   Date
                 </th>
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5">
+                <th
+                  scope="col"
+                  className="min-w-[165px] whitespace-nowrap px-3.5 py-2.5"
+                >
                   Status
                 </th>
                 <th
                   scope="col"
-                  className="whitespace-nowrap px-3 py-2.5 text-right"
+                  className="min-w-[115px] whitespace-nowrap px-3.5 py-2.5 text-right"
                 >
                   Action
                 </th>
@@ -94,9 +112,7 @@ export function NeedsAttentionTable({
             <tbody className="divide-y divide-slate-200/70 bg-white">
               {items.map((item) => {
                 const subMeta = [
-                  item.equipment.serialNumber
-                    ? `S/N ${item.equipment.serialNumber}`
-                    : null,
+                  item.equipment.category?.name ?? null,
                   item.equipment.location?.name ?? null,
                 ]
                   .filter(Boolean)
@@ -109,7 +125,7 @@ export function NeedsAttentionTable({
                     key={item.id}
                     className="transition-colors hover:bg-slate-50/80"
                   >
-                    <td className="whitespace-nowrap px-3 py-2.5 align-top">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
                       <Link
                         href={`/equipment/${item.equipment.id}`}
                         className="font-mono text-xs font-medium text-blue-700 hover:underline"
@@ -118,7 +134,7 @@ export function NeedsAttentionTable({
                       </Link>
                     </td>
 
-                    <td className="min-w-[180px] px-3 py-2.5 align-top">
+                    <td className="px-3.5 py-2.5 align-middle">
                       <Link
                         href={`/equipment/${item.equipment.id}`}
                         className="block font-medium text-slate-900 hover:text-blue-700 hover:underline"
@@ -126,7 +142,7 @@ export function NeedsAttentionTable({
                         {item.equipment.name}
                       </Link>
                       {subMeta ? (
-                        <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                        <p className="mt-0.5 text-xs text-slate-500">
                           {subMeta}
                         </p>
                       ) : item.detailNote ? (
@@ -136,11 +152,11 @@ export function NeedsAttentionTable({
                       ) : null}
                     </td>
 
-                    <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs font-medium text-slate-700">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle text-xs font-medium text-slate-700">
                       {item.issueType}
                     </td>
 
-                    <td className="px-3 py-2.5 align-top">
+                    <td className="px-3.5 py-2.5 align-middle">
                       <p className="whitespace-nowrap text-xs font-medium text-slate-900">
                         {item.userName}
                       </p>
@@ -149,7 +165,7 @@ export function NeedsAttentionTable({
                       </p>
                     </td>
 
-                    <td className="whitespace-nowrap px-3 py-2.5 align-top">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
                       <p
                         className={cn(
                           "font-mono text-xs tabular-nums",
@@ -165,18 +181,19 @@ export function NeedsAttentionTable({
                       </p>
                     </td>
 
-                    <td className="whitespace-nowrap px-3 py-2.5 align-top">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
                       {item.borrowStatus && item.dueDate ? (
                         <BorrowStatusBadge
                           status={item.borrowStatus}
                           dueDate={item.dueDate}
+                          className="flex-nowrap"
                         />
                       ) : item.damageStatus ? (
                         <DamageStatusBadge status={item.damageStatus} />
                       ) : null}
                     </td>
 
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right align-top">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle">
                       <Link
                         href={item.actionHref}
                         className="inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-slate-50 hover:text-blue-700"
