@@ -36,7 +36,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Initial Prisma migration applies cleanly; `src/lib/db.ts` exports a singleton `db` client.
   - **Tests:** `npx prisma migrate status` and `npx prisma validate` pass.
 
-- [ ] **T-003: Integrate Clerk authentication and route protection**
+- [x] **T-003: Integrate Clerk authentication and route protection**
   - **Goal:** Configure Clerk sign-in/sign-up pages, middleware route protection, and server auth helpers.
   - **Files:** `middleware.ts`, `src/app/(auth)/sign-in/[[...sign-in]]/page.tsx`, `src/app/(auth)/sign-up/[[...sign-up]]/page.tsx`, `src/app/layout.tsx`, `src/app/api/health/route.ts`, `src/lib/auth.ts`
   - **Requirements:** Protect `(dashboard)` and `/api/*` routes except `/`, `/sign-in`, `/sign-up`, and `/api/health`; implement `getCurrentUser()`, `requireUser()`, and `requireRole(minRole)` in `src/lib/auth.ts`.
@@ -390,6 +390,7 @@ Stop and wait for my next instruction.
 |------|------|--------|-------|
 | 2026-12-12 | T-001 | Done | Initialized Next.js 15 App Router (strict TS), Tailwind CSS v3, shadcn/ui (`button`, `card`, `badge`, `input`), `qrcode`, `.env.example`, and LabLedger landing page. `lint`, `build`, and `dev` verified. |
 | 2026-12-12 | T-002 | Done | Installed Prisma 6 (`prisma`, `@prisma/client`), defined `Role`, `User`, and `AuditLog` in `prisma/schema.prisma`, created singleton `src/lib/db.ts`. `prisma validate`, `prisma generate`, `lint`, and `build` passed. Pending initial DB migration once `DATABASE_URL` is configured. |
+| 2026-12-12 | T-003 | Done | Integrated `@clerk/nextjs`, added `src/middleware.ts`, `<ClerkProvider>`, `/sign-in`, `/sign-up`, `GET /api/health`, `src/lib/auth.ts`, and 18 passing unit tests in `tests/unit/auth.test.ts`. `lint`, `build`, and redirect smoke checks passed. |
 
 ## Known Issues / Blockers
 
