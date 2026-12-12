@@ -1,7 +1,13 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 import type { Category, Location, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { ConflictError, NotFoundError } from "@/lib/errors";
+import {
+  CORE_DEMO_ASSET_PROTECTED_MESSAGE,
+  isCoreSeededCategoryName,
+  isCoreSeededLocationName,
+  isDemoAccountEmail,
+} from "@/lib/demo-guards";
+import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import type {
   CreateCategoryInput,
   CreateLocationInput,
@@ -30,6 +36,7 @@ export interface TaxonomyDbClient {
 
 export interface TaxonomyServiceOptions {
   client?: TaxonomyDbClient;
+  actorEmail?: string;
   countEquipmentByCategory?: (
     tx: TaxonomyTransactionClient,
     categoryId: string
@@ -233,7 +240,7 @@ export async function deleteCategory(
   id: string,
   options: Pick<
     TaxonomyServiceOptions,
-    "client" | "countEquipmentByCategory"
+    "client" | "countEquipmentByCategory" | "actorEmail"
   > = {}
 ): Promise<Category> {
   const client: TaxonomyDbClient = options.client ?? db;
@@ -245,6 +252,13 @@ export async function deleteCategory(
       const existing = await tx.category.findUnique({ where: { id } });
       if (!existing) {
         throw new NotFoundError("Category not found.");
+      }
+
+      if (
+        isDemoAccountEmail(options.actorEmail) &&
+        isCoreSeededCategoryName(existing.name)
+      ) {
+        throw new ForbiddenError(CORE_DEMO_ASSET_PROTECTED_MESSAGE);
       }
 
       const equipmentCount = await countEquipment(tx, id);
@@ -421,7 +435,7 @@ export async function deleteLocation(
   id: string,
   options: Pick<
     TaxonomyServiceOptions,
-    "client" | "countEquipmentByLocation"
+    "client" | "countEquipmentByLocation" | "actorEmail"
   > = {}
 ): Promise<Location> {
   const client: TaxonomyDbClient = options.client ?? db;
@@ -433,6 +447,13 @@ export async function deleteLocation(
       const existing = await tx.location.findUnique({ where: { id } });
       if (!existing) {
         throw new NotFoundError("Location not found.");
+      }
+
+      if (
+        isDemoAccountEmail(options.actorEmail) &&
+        isCoreSeededLocationName(existing.name)
+      ) {
+        throw new ForbiddenError(CORE_DEMO_ASSET_PROTECTED_MESSAGE);
       }
 
       const equipmentCount = await countEquipment(tx, id);

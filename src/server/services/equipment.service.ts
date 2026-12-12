@@ -1,6 +1,11 @@
 import type { Category, Equipment, Location, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { ConflictError, NotFoundError } from "@/lib/errors";
+import {
+  CORE_DEMO_ASSET_PROTECTED_MESSAGE,
+  isCoreSeededAssetCode,
+  isDemoAccountEmail,
+} from "@/lib/demo-guards";
+import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import type {
   ArchiveEquipmentInput,
   CreateEquipmentInput,
@@ -71,6 +76,7 @@ export interface EquipmentDbClient {
 
 export interface EquipmentServiceOptions {
   client?: EquipmentDbClient;
+  actorEmail?: string;
   countBorrowRequestsByEquipment?: (
     tx: EquipmentTransactionClient,
     equipmentId: string
@@ -367,7 +373,7 @@ export async function archiveEquipment(
   actorId: string,
   id: string,
   input: ArchiveEquipmentInput,
-  options: Pick<EquipmentServiceOptions, "client"> = {}
+  options: Pick<EquipmentServiceOptions, "client" | "actorEmail"> = {}
 ): Promise<EquipmentWithRelations> {
   const client: EquipmentDbClient = options.client ?? db;
 
@@ -375,6 +381,14 @@ export async function archiveEquipment(
     const existing = await tx.equipment.findUnique({ where: { id } });
     if (!existing) {
       throw new NotFoundError("Equipment not found.");
+    }
+
+    if (
+      input.isArchived &&
+      isDemoAccountEmail(options.actorEmail) &&
+      isCoreSeededAssetCode(existing.assetCode)
+    ) {
+      throw new ForbiddenError(CORE_DEMO_ASSET_PROTECTED_MESSAGE);
     }
 
     if (input.isArchived && existing.status === "BORROWED") {
@@ -420,6 +434,13 @@ export async function deleteEquipment(
       const existing = await tx.equipment.findUnique({ where: { id } });
       if (!existing) {
         throw new NotFoundError("Equipment not found.");
+      }
+
+      if (
+        isDemoAccountEmail(options.actorEmail) &&
+        isCoreSeededAssetCode(existing.assetCode)
+      ) {
+        throw new ForbiddenError(CORE_DEMO_ASSET_PROTECTED_MESSAGE);
       }
 
       if (existing.status === "BORROWED") {

@@ -1,5 +1,10 @@
 import type { Prisma, Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
+import {
+  DEMO_ACCOUNT_PROTECTED_MESSAGE,
+  isDemoAccountEmail,
+  isProtectedAccountEmail,
+} from "@/lib/demo-guards";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import type {
   UpdateProfileInput,
@@ -265,6 +270,13 @@ export async function updateOwnProfile(
       throw new NotFoundError("User not found.");
     }
 
+    if (
+      isDemoAccountEmail(existing.email) &&
+      isProtectedAccountEmail(existing.email)
+    ) {
+      throw new ForbiddenError(DEMO_ACCOUNT_PROTECTED_MESSAGE);
+    }
+
     const updatedUser = await tx.user.update({
       where: { id: actorId },
       data: { name: trimmedName },
@@ -325,11 +337,24 @@ export async function updateUserByAdmin(
   }
 
   return client.$transaction(async (tx) => {
-    const existing = await tx.user.findUnique({
-      where: { id: targetUserId },
-    });
+    const [existing, actor] = await Promise.all([
+      tx.user.findUnique({
+        where: { id: targetUserId },
+      }),
+      tx.user.findUnique({
+        where: { id: actorId },
+      }),
+    ]);
     if (!existing) {
       throw new NotFoundError("User not found.");
+    }
+
+    if (
+      actor &&
+      isDemoAccountEmail(actor.email) &&
+      isProtectedAccountEmail(existing.email)
+    ) {
+      throw new ForbiddenError(DEMO_ACCOUNT_PROTECTED_MESSAGE);
     }
 
     const data: Prisma.UserUpdateInput = {

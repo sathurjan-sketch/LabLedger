@@ -5,7 +5,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
 import type { Role } from "@prisma/client";
-import { ArrowRight, Menu, Plus, QrCode, Search, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Menu,
+  Plus,
+  QrCode,
+  RotateCcw,
+  Search,
+  X,
+} from "lucide-react";
 import { BrandLogo } from "@/components/features/layout/BrandLogo";
 import { RoleBadge } from "@/components/features/layout/RoleBadge";
 import {
@@ -80,13 +89,28 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [isResettingDemo, setIsResettingDemo] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetSuccess, setResetSuccess] = useState(false);
   const [quickQuery, setQuickQuery] = useState("");
   const [qrInput, setQrInput] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const qrInputRef = useRef<HTMLInputElement>(null);
 
   const isStaff = role === "LAB_ASSISTANT" || role === "ADMIN";
+  const isAdmin = role === "ADMIN";
   const sectionLabel = getSectionLabel(pathname);
+
+  useEffect(() => {
+    if (!resetSuccess) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setResetSuccess(false);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [resetSuccess]);
 
   useEffect(() => {
     if (qrModalOpen) {
@@ -100,6 +124,10 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
         if (qrModalOpen) {
           setQrModalOpen(false);
         }
+        if (resetModalOpen && !isResettingDemo) {
+          setResetModalOpen(false);
+          setResetError(null);
+        }
         if (mobileMenuOpen) {
           setMobileMenuOpen(false);
         }
@@ -111,7 +139,42 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mobileMenuOpen, qrModalOpen]);
+  }, [isResettingDemo, mobileMenuOpen, qrModalOpen, resetModalOpen]);
+
+  async function handleConfirmDemoReset(): Promise<void> {
+    setIsResettingDemo(true);
+    setResetError(null);
+
+    try {
+      const response = await fetch("/api/demo/reset", {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        let message = "Failed to reset demo data.";
+        try {
+          const payload = (await response.json()) as {
+            error?: { message?: string };
+          };
+          if (payload.error?.message) {
+            message = payload.error.message;
+          }
+        } catch {
+          // Use fallback message
+        }
+        setResetError(message);
+        return;
+      }
+
+      setResetModalOpen(false);
+      setResetSuccess(true);
+      router.refresh();
+    } catch {
+      setResetError("Network error while resetting demo data.");
+    } finally {
+      setIsResettingDemo(false);
+    }
+  }
 
   function handleQuickSearch(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -210,6 +273,45 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
         </form>
 
         <div className="flex items-center gap-2">
+          {isAdmin ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 rounded-[6px] border-[#E1E6ED] bg-white px-2.5 text-xs font-medium text-[#172335] hover:bg-[#F3F5F8]"
+              onClick={() => {
+                setResetError(null);
+                setResetModalOpen(true);
+              }}
+              disabled={isResettingDemo}
+              aria-haspopup="dialog"
+              aria-expanded={resetModalOpen}
+              aria-label="Reset Demo"
+              title="Restore seeded laboratory demo dataset"
+            >
+              {resetSuccess ? (
+                <Check
+                  className="h-3.5 w-3.5 stroke-[2] text-[#16835D]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <RotateCcw
+                  className={`h-3.5 w-3.5 stroke-[1.75] ${
+                    isResettingDemo ? "animate-spin" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="hidden md:inline">
+                {isResettingDemo
+                  ? "Resetting..."
+                  : resetSuccess
+                    ? "Demo Reset"
+                    : "Reset Demo"}
+              </span>
+            </Button>
+          ) : null}
+
           <Button
             type="button"
             size="sm"
@@ -334,6 +436,101 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Reset Demo Confirmation Modal (Admin only) */}
+      {resetModalOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-20 sm:pt-24"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-demo-modal-title"
+        >
+          <div
+            className="fixed inset-0 bg-[#16263B]/35"
+            aria-hidden="true"
+            onClick={() => {
+              if (!isResettingDemo) {
+                setResetModalOpen(false);
+                setResetError(null);
+              }
+            }}
+          />
+          <div className="relative z-10 w-full max-w-md rounded-[8px] border border-[#E1E6ED] bg-white p-5 shadow-lg">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="reset-demo-modal-title"
+                  className="text-sm font-semibold text-[#172335]"
+                >
+                  Reset Demo Data
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+                  Restore the 10 seeded <span className="font-mono">LL-*</span>{" "}
+                  laboratory assets, demo user roles, baseline borrowing
+                  requests, and damage reports to their initial state. Audit log
+                  entries remain intact.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0 text-[#64748B] hover:text-[#172335]"
+                aria-label="Close Reset Demo dialog"
+                disabled={isResettingDemo}
+                onClick={() => {
+                  setResetModalOpen(false);
+                  setResetError(null);
+                }}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+
+            {resetError ? (
+              <div
+                role="alert"
+                className="mt-3 rounded-[6px] border border-[#C44747]/30 bg-[#C44747]/10 px-3 py-2 text-xs text-[#A33636]"
+              >
+                {resetError}
+              </div>
+            ) : null}
+
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isResettingDemo}
+                onClick={() => {
+                  setResetModalOpen(false);
+                  setResetError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={isResettingDemo}
+                onClick={() => {
+                  void handleConfirmDemoReset();
+                }}
+              >
+                <RotateCcw
+                  className={`h-3.5 w-3.5 ${
+                    isResettingDemo ? "animate-spin" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {isResettingDemo ? "Resetting..." : "Confirm Reset"}
+                </span>
+              </Button>
+            </div>
           </div>
         </div>
       ) : null}

@@ -26,7 +26,9 @@ async function handleArchive(request: NextRequest, context: RouteContext) {
       throw new ValidationError("Validation failed.", parsed.error.flatten());
     }
 
-    const updated = await archiveEquipment(admin.id, id, parsed.data);
+    const updated = await archiveEquipment(admin.id, id, parsed.data, {
+      actorEmail: admin.email,
+    });
     return ok(updated);
   } catch (error: unknown) {
     return handleApiError(error);

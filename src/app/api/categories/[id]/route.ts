@@ -41,7 +41,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     const admin = await requireRole("ADMIN");
     const { id } = await context.params;
 
-    await deleteCategory(admin.id, id);
+    await deleteCategory(admin.id, id, { actorEmail: admin.email });
     return ok({ deleted: true, id });
   } catch (error: unknown) {
     return handleApiError(error);
