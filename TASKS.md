@@ -50,7 +50,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Both `npm run test` and `npm run test:e2e` execute and pass.
   - **Tests:** `npm run test` and `npm run test:e2e`.
 
-- [ ] **T-005: First deployment to Vercel**
+- [x] **T-005: First deployment to Vercel**
   - **Goal:** Deploy the skeleton app to Vercel with environment variables and production PostgreSQL migrations.
   - **Files:** `package.json` (ensure `prisma generate` runs in build)
   - **Requirements:** Configure all `.env.example` variables in Vercel; apply initial Prisma migration to production DB.
@@ -392,6 +392,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-002 | Done | Installed Prisma 6 (`prisma`, `@prisma/client`), defined `Role`, `User`, and `AuditLog` in `prisma/schema.prisma`, created singleton `src/lib/db.ts`. `prisma validate`, `prisma generate`, `lint`, and `build` passed. Pending initial DB migration once `DATABASE_URL` is configured. |
 | 2026-12-12 | T-003 | Done | Integrated `@clerk/nextjs`, added `src/middleware.ts`, `<ClerkProvider>`, `/sign-in`, `/sign-up`, `GET /api/health`, `src/lib/auth.ts`, and 18 passing unit tests in `tests/unit/auth.test.ts`. `lint`, `build`, and redirect smoke checks passed. |
 | 2026-12-12 | T-004 | Done | Installed `vitest` and `@playwright/test` (+ Chromium), configured `vitest.config.ts` and `playwright.config.ts`, added `tests/unit/health.test.ts`, migrated `tests/unit/auth.test.ts` to Vitest, and added `tests/e2e/home.spec.ts`. `test` (19/19), `test:e2e` (2/2), `lint`, and `build` passed. |
+| 2026-12-12 | T-005 | Done | `build` script is now `prisma generate && next build`. Created initial migration `20261212000000_init_user_audit` (via `prisma migrate diff`, so no `migrate dev` was run against the production DB) and applied it with `prisma migrate deploy`; `migrate status` reports up to date. Vercel project `lab-ledger` has all 7 env vars set. Live smoke check on `https://lab-ledger-jet.vercel.app`: `/` 200, `/api/health` 200 `{"data":{"status":"ok"}}`, `/sign-in` 200, signed-out `/dashboard` 307. Interactive Clerk login not yet tested by hand. |
 
 ## Known Issues / Blockers
 
