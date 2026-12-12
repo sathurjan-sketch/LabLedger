@@ -1,5 +1,10 @@
 import type { Prisma, Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
+import { ForbiddenError, NotFoundError } from "@/lib/errors";
+import type {
+  UpdateProfileInput,
+  UpdateUserAdminInput,
+} from "@/lib/validations/user.schema";
 import {
   recordAuditLog,
   type AuditDbClient,
@@ -25,9 +30,22 @@ export interface UserSyncDbClient {
   ) => Promise<T>;
 }
 
+export interface UserServiceDbClient {
+  user: Pick<Prisma.TransactionClient["user"], "findUnique" | "findMany">;
+  $transaction: <T>(
+    callback: (tx: UserSyncTransactionClient) => Promise<T>
+  ) => Promise<T>;
+}
+
 export interface SyncClerkUserOptions {
   client?: UserSyncDbClient;
   initialAdminEmail?: string;
+}
+
+export interface ListUsersFilters {
+  search?: string;
+  role?: Role;
+  isActive?: boolean;
 }
 
 function isUniqueConstraintError(error: unknown): boolean {
@@ -122,4 +140,113 @@ export async function syncClerkUser(
     }
     throw error;
   }
+}
+
+export async function updateOwnProfile(
+  actorId: string,
+  input: UpdateProfileInput,
+  client: Pick<UserServiceDbClient, "$transaction"> = db
+): Promise<User> {
+  const trimmedName = input.name.trim();
+
+  return client.$transaction(async (tx) => {
+    const existing = await tx.user.findUnique({
+      where: { id: actorId },
+    });
+    if (!existing) {
+      throw new NotFoundError("User not found.");
+    }
+
+    const updatedUser = await tx.user.update({
+      where: { id: actorId },
+      data: { name: trimmedName },
+    });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: "UPDATE_PROFILE",
+      entityType: "User",
+      entityId: actorId,
+      metadata: {
+        name: updatedUser.name,
+      },
+    });
+
+    return updatedUser;
+  });
+}
+
+export async function listUsers(
+  filters: ListUsersFilters = {},
+  client: Pick<UserServiceDbClient, "user"> = db
+): Promise<User[]> {
+  const where: Prisma.UserWhereInput = {};
+  const trimmedSearch = filters.search?.trim();
+
+  if (trimmedSearch) {
+    where.OR = [
+      { name: { contains: trimmedSearch, mode: "insensitive" } },
+      { email: { contains: trimmedSearch, mode: "insensitive" } },
+    ];
+  }
+
+  if (filters.role !== undefined) {
+    where.role = filters.role;
+  }
+
+  if (filters.isActive !== undefined) {
+    where.isActive = filters.isActive;
+  }
+
+  return client.user.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function updateUserByAdmin(
+  actorId: string,
+  targetUserId: string,
+  input: UpdateUserAdminInput,
+  client: Pick<UserServiceDbClient, "$transaction"> = db
+): Promise<User> {
+  if (actorId === targetUserId) {
+    throw new ForbiddenError(
+      "Administrators cannot modify their own role or account status."
+    );
+  }
+
+  return client.$transaction(async (tx) => {
+    const existing = await tx.user.findUnique({
+      where: { id: targetUserId },
+    });
+    if (!existing) {
+      throw new NotFoundError("User not found.");
+    }
+
+    const data: Prisma.UserUpdateInput = {
+      ...(input.role !== undefined ? { role: input.role } : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+    };
+
+    const updatedUser = await tx.user.update({
+      where: { id: targetUserId },
+      data,
+    });
+
+    await recordAuditLog(tx, {
+      actorId,
+      action: "UPDATE_USER_ADMIN",
+      entityType: "User",
+      entityId: targetUserId,
+      metadata: {
+        previousRole: existing.role,
+        newRole: updatedUser.role,
+        previousIsActive: existing.isActive,
+        newIsActive: updatedUser.isActive,
+      },
+    });
+
+    return updatedUser;
+  });
 }

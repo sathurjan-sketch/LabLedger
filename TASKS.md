@@ -102,7 +102,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Valid inputs pass; empty names or empty admin update payloads fail validation.
   - **Tests:** Unit tests in `tests/unit/user.schema.test.ts`.
 
-- [ ] **T-011: F-01 — User management service + unit tests**
+- [x] **T-011: F-01 — User management service + unit tests**
   - **Goal:** Implement profile updates, admin user listing, and admin role/activation updates with self-lockout protection.
   - **Files:** `src/server/services/user.service.ts`, `tests/unit/user.service.test.ts`
   - **Requirements:** Implement `updateOwnProfile`, `listUsers` (with search/role filters), and `updateUserByAdmin`; enforce `BR-10` (an Admin cannot change their own role or set their own `isActive` to `false`) and `BR-09` (write `AuditLog` in the same transaction).
@@ -398,6 +398,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-008 | Done | Implemented `syncClerkUser` in `src/server/services/user.service.ts` (idempotent first-login sync, `BR-01` default `STUDENT` + `INITIAL_ADMIN_EMAIL` bootstrap when 0 admins exist + `BR-09` transactional `BOOTSTRAP_ADMIN` audit log), wired first-login sync in `src/lib/auth.ts`, and added 8 unit tests in `tests/unit/user-sync.test.ts`. `test` (48/48), `lint`, and `build` passed. |
 | 2026-12-12 | T-009 | Done | Built `RoleBadge`, `EmptyState`, responsive `Sidebar` and `Navbar` with role-based navigation and guarded `<UserButton />`, protected `src/app/(dashboard)/layout.tsx` (redirecting `UnauthorizedError` to `/sign-in` and rendering deactivated-account card on `ForbiddenError`), and starter `dashboard/page.tsx`. `test` (48/48), `lint`, and `build` passed. |
 | 2026-12-12 | T-010 | Done | Installed `zod`, created `src/lib/validations/user.schema.ts` (`updateProfileSchema`, `updateUserAdminSchema`, `UpdateProfileInput`, `UpdateUserAdminInput`), and added 8 unit tests in `tests/unit/user.schema.test.ts` including real `ZodError` integration with `handleApiError()`. `test` (56/56), `lint`, and `build` passed. |
+| 2026-12-12 | T-011 | Done | Implemented `updateOwnProfile`, `listUsers`, and `updateUserByAdmin` in `src/server/services/user.service.ts` enforcing `BR-09` transactional audit logs and `BR-10` self-lockout prevention, and added 9 unit tests in `tests/unit/user.service.test.ts`. `test` (65/65), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
