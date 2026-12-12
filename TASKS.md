@@ -61,7 +61,7 @@ Stop and wait for my next instruction.
 
 ## Phase 1: Foundation
 
-- [ ] **T-006: Global error handling and standard API response helpers**
+- [x] **T-006: Global error handling and standard API response helpers**
   - **Goal:** Implement custom domain error classes and standardized JSON response helpers.
   - **Files:** `src/lib/errors.ts`, `src/lib/api-response.ts`, `tests/unit/api-response.test.ts`
   - **Requirements:** Create `AppError`, `ValidationError` (`400`), `UnauthorizedError` (`401`), `ForbiddenError` (`403`), `NotFoundError` (`404`), and `ConflictError` (`409`); implement `ok()`, `created()`, and `handleApiError()` returning `{ data }` or `{ error: { code, message, details } }` without leaking stack traces or Prisma internals.
@@ -393,6 +393,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-003 | Done | Integrated `@clerk/nextjs`, added `src/middleware.ts`, `<ClerkProvider>`, `/sign-in`, `/sign-up`, `GET /api/health`, `src/lib/auth.ts`, and 18 passing unit tests in `tests/unit/auth.test.ts`. `lint`, `build`, and redirect smoke checks passed. |
 | 2026-12-12 | T-004 | Done | Installed `vitest` and `@playwright/test` (+ Chromium), configured `vitest.config.ts` and `playwright.config.ts`, added `tests/unit/health.test.ts`, migrated `tests/unit/auth.test.ts` to Vitest, and added `tests/e2e/home.spec.ts`. `test` (19/19), `test:e2e` (2/2), `lint`, and `build` passed. |
 | 2026-12-12 | T-005 | Done | `build` script is now `prisma generate && next build`. Created initial migration `20261212000000_init_user_audit` (via `prisma migrate diff`, so no `migrate dev` was run against the production DB) and applied it with `prisma migrate deploy`; `migrate status` reports up to date. Vercel project `lab-ledger` has all 7 env vars set. Live smoke check on `https://lab-ledger-jet.vercel.app`: `/` 200, `/api/health` 200 `{"data":{"status":"ok"}}`, `/sign-in` 200, signed-out `/dashboard` 307. Interactive Clerk login not yet tested by hand. |
+| 2026-12-12 | T-006 | Done | Created `src/lib/errors.ts` (`AppError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`), updated `src/lib/auth.ts` to use/re-export them, created `src/lib/api-response.ts` (`ok`, `created`, `handleApiError` with Zod & safe 500 handling), and added 16 unit tests in `tests/unit/api-response.test.ts`. `test` (35/35), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 

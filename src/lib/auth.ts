@@ -1,32 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import type { Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
+import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
+
+export { ForbiddenError, UnauthorizedError };
 
 export const ROLE_HIERARCHY: Readonly<Record<Role, number>> = {
   STUDENT: 1,
   LAB_ASSISTANT: 2,
   ADMIN: 3,
 };
-
-export class UnauthorizedError extends Error {
-  readonly statusCode = 401;
-  readonly code = "UNAUTHORIZED";
-
-  constructor(message = "Authentication required.") {
-    super(message);
-    this.name = "UnauthorizedError";
-  }
-}
-
-export class ForbiddenError extends Error {
-  readonly statusCode = 403;
-  readonly code = "FORBIDDEN";
-
-  constructor(message = "You do not have permission to perform this action.") {
-    super(message);
-    this.name = "ForbiddenError";
-  }
-}
 
 export function hasRequiredRole(userRole: Role, minRole: Role): boolean {
   return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[minRole];
