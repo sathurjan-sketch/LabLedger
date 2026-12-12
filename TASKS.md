@@ -116,7 +116,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Non-admin calls to `/api/users` return `403`; valid requests return `{ data }`.
   - **Tests:** Integration/unit tests for role enforcement and validation errors.
 
-- [ ] **T-013: F-01 — Profile & Admin Users UI**
+- [x] **T-013: F-01 — Profile & Admin Users UI**
   - **Goal:** Build the `/profile` page and `/admin/users` management page.
   - **Files:** `src/app/(dashboard)/profile/page.tsx`, `src/app/(dashboard)/admin/users/page.tsx`, `src/components/features/admin/UserRoleTable.tsx`
   - **Requirements:** Allow any user to view/edit their display name on `/profile`; allow Admins to search/filter users, change roles, and activate/deactivate accounts on `/admin/users` (disabling self-actions in UI).
@@ -127,7 +127,7 @@ Stop and wait for my next instruction.
 
 ### F-02: Categories & Lab Locations
 
-- [ ] **T-014: F-02 — Category & Location Prisma models**
+- [x] **T-014: F-02 — Category & Location Prisma models**
   - **Goal:** Add `Category` and `Location` models to Prisma and run migration.
   - **Files:** `prisma/schema.prisma`
   - **Requirements:** Add `Category` (`id`, `name` unique, `description`, `createdAt`, `updatedAt`) and `Location` (`id`, `name` unique, `building`, `room`, `createdAt`, `updatedAt`).
@@ -400,6 +400,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-010 | Done | Installed `zod`, created `src/lib/validations/user.schema.ts` (`updateProfileSchema`, `updateUserAdminSchema`, `UpdateProfileInput`, `UpdateUserAdminInput`), and added 8 unit tests in `tests/unit/user.schema.test.ts` including real `ZodError` integration with `handleApiError()`. `test` (56/56), `lint`, and `build` passed. |
 | 2026-12-12 | T-011 | Done | Implemented `updateOwnProfile`, `listUsers`, and `updateUserByAdmin` in `src/server/services/user.service.ts` enforcing `BR-09` transactional audit logs and `BR-10` self-lockout prevention, and added 9 unit tests in `tests/unit/user.service.test.ts`. `test` (65/65), `lint`, and `build` passed. |
 | 2026-12-12 | T-012 | Done | Added `GET/PATCH /api/users/me`, `GET /api/users` (`ADMIN`), and `PATCH /api/users/[id]` (`ADMIN`) route handlers with Zod validation and standard response envelopes, plus 12 integration tests in `tests/integration/users.route.test.ts`. `test` (77/77), `lint`, and `build` passed. |
+| 2026-12-12 | T-013 | Done | Installed `react-hook-form` and `@hookform/resolvers`, created `ProfileForm`, `/profile` page, `UserRoleTable` (search/role/status filters, role/activation updates, `BR-10` self-modification disable, loading/empty/error states), and `/admin/users` page. `test` (77/77), `lint`, and `build` passed. |
+| 2026-12-12 | T-014 | Done | Added `Category` and `Location` models to `prisma/schema.prisma`, created and applied non-destructive migration `20261212111500_add_category_location`. `prisma validate`, `prisma generate`, `prisma migrate status`, and `prisma migrate diff` verified up to date with zero drift. |
 
 ## Known Issues / Blockers
 
