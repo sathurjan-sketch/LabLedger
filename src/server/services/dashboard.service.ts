@@ -210,29 +210,12 @@ export async function getDashboardSummary(
   const now = (options.now ?? (() => new Date()))();
   const isStudent = actor.role === "STUDENT";
 
-  const [
-    totalEquipment,
-    availableEquipment,
-    borrowedEquipment,
-    damagedOrMaintenanceEquipment,
-  ] = await Promise.all([
-    client.equipment.count({ where: { isArchived: false } }),
-    client.equipment.count({
-      where: { isArchived: false, status: "AVAILABLE" },
-    }),
-    client.equipment.count({
-      where: { isArchived: false, status: "BORROWED" },
-    }),
-    client.equipment.count({
-      where: {
-        isArchived: false,
-        status: { in: ["DAMAGED", "IN_MAINTENANCE"] },
-      },
-    }),
-  ]);
-
   if (isStudent) {
     const [
+      totalEquipment,
+      availableEquipment,
+      borrowedEquipment,
+      damagedOrMaintenanceEquipment,
       activeLoans,
       pendingApprovals,
       overdueLoans,
@@ -241,6 +224,19 @@ export async function getDashboardSummary(
       overdueRows,
       recentRows,
     ] = await Promise.all([
+      client.equipment.count({ where: { isArchived: false } }),
+      client.equipment.count({
+        where: { isArchived: false, status: "AVAILABLE" },
+      }),
+      client.equipment.count({
+        where: { isArchived: false, status: "BORROWED" },
+      }),
+      client.equipment.count({
+        where: {
+          isArchived: false,
+          status: { in: ["DAMAGED", "IN_MAINTENANCE"] },
+        },
+      }),
       client.borrowRequest.count({
         where: { studentId: actor.id, status: "ISSUED" },
       }),
@@ -309,6 +305,10 @@ export async function getDashboardSummary(
   }
 
   const [
+    totalEquipment,
+    availableEquipment,
+    borrowedEquipment,
+    damagedOrMaintenanceEquipment,
     activeLoans,
     pendingApprovals,
     overdueLoans,
@@ -318,6 +318,19 @@ export async function getDashboardSummary(
     pendingApprovalRows,
     pendingDamageRows,
   ] = await Promise.all([
+    client.equipment.count({ where: { isArchived: false } }),
+    client.equipment.count({
+      where: { isArchived: false, status: "AVAILABLE" },
+    }),
+    client.equipment.count({
+      where: { isArchived: false, status: "BORROWED" },
+    }),
+    client.equipment.count({
+      where: {
+        isArchived: false,
+        status: { in: ["DAMAGED", "IN_MAINTENANCE"] },
+      },
+    }),
     client.borrowRequest.count({ where: { status: "ISSUED" } }),
     client.borrowRequest.count({ where: { status: "PENDING" } }),
     client.borrowRequest.count({

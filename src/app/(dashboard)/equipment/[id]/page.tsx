@@ -54,24 +54,25 @@ export default async function EquipmentDetailPage({
   }
 
   const { id } = await params;
+  const canManageEquipment = hasRequiredRole(user.role, "LAB_ASSISTANT");
 
   let equipment;
+  let qrResult;
+  let categories;
+  let locations;
   try {
-    equipment = await getEquipmentById(id);
+    [equipment, qrResult, categories, locations] = await Promise.all([
+      getEquipmentById(id),
+      generateEquipmentQr(id),
+      canManageEquipment ? listCategories() : Promise.resolve([]),
+      canManageEquipment ? listLocations() : Promise.resolve([]),
+    ]);
   } catch (error: unknown) {
     if (error instanceof NotFoundError) {
       notFound();
     }
     throw error;
   }
-
-  const canManageEquipment = hasRequiredRole(user.role, "LAB_ASSISTANT");
-
-  const [qrResult, categories, locations] = await Promise.all([
-    generateEquipmentQr(equipment.id),
-    canManageEquipment ? listCategories() : Promise.resolve([]),
-    canManageEquipment ? listLocations() : Promise.resolve([]),
-  ]);
 
   const serializedEquipment: EquipmentItemDto = {
     id: equipment.id,

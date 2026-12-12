@@ -91,7 +91,14 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
   const [page, setPage] = useState(initialData.page);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const isFirstRender = useRef(true);
+  const lastFetchedKeyRef = useRef(
+    JSON.stringify({
+      entityType: "ALL",
+      action: "",
+      search: "",
+      page: initialData.page,
+    })
+  );
 
   const fetchLogs = useCallback(
     async (
@@ -148,18 +155,24 @@ export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
   );
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const queryKey = JSON.stringify({
+      entityType,
+      action: actionFilter,
+      search,
+      page,
+    });
+    if (queryKey === lastFetchedKeyRef.current) {
       return;
     }
 
     const controller = new AbortController();
     const timer = setTimeout(() => {
+      lastFetchedKeyRef.current = queryKey;
       void fetchLogs(
         { entityType, action: actionFilter, search, page },
         controller.signal
       );
-    }, 200);
+    }, 250);
 
     return () => {
       clearTimeout(timer);

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { auth } from "@clerk/nextjs/server";
 import type { Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -158,6 +159,28 @@ const defaultAuthHelpers = createAuthHelpers({
   },
 });
 
-export const getCurrentUser = defaultAuthHelpers.getCurrentUser;
-export const requireUser = defaultAuthHelpers.requireUser;
-export const requireRole = defaultAuthHelpers.requireRole;
+const getCachedCurrentUser = cache(defaultAuthHelpers.getCurrentUser);
+
+export const getCurrentUser = getCachedCurrentUser;
+
+export async function requireUser(): Promise<User> {
+  const user = await getCachedCurrentUser();
+  if (!user) {
+    throw new UnauthorizedError("Authentication required.");
+  }
+
+  if (!user.isActive) {
+    throw new ForbiddenError("Your account has been deactivated.");
+  }
+
+  return user;
+}
+
+export async function requireRole(minRole: Role): Promise<User> {
+  const user = await requireUser();
+  if (!hasRequiredRole(user.role, minRole)) {
+    throw new ForbiddenError("Insufficient role permissions.");
+  }
+
+  return user;
+}

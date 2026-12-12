@@ -190,7 +190,13 @@ export function BorrowingManager({
   const [returnNotes, setReturnNotes] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const isFirstRender = useRef(true);
+  const lastFetchedKeyRef = useRef(
+    JSON.stringify({
+      status: "ALL",
+      overdueOnly: false,
+      page: initialData.page,
+    })
+  );
 
   const fetchBorrowings = useCallback(
     async (
@@ -242,12 +248,17 @@ export function BorrowingManager({
   );
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const queryKey = JSON.stringify({
+      status: statusFilter,
+      overdueOnly,
+      page,
+    });
+    if (queryKey === lastFetchedKeyRef.current) {
       return;
     }
 
     const controller = new AbortController();
+    lastFetchedKeyRef.current = queryKey;
     void fetchBorrowings({ status: statusFilter, overdueOnly, page }, controller.signal);
 
     return () => {

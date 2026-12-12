@@ -88,7 +88,16 @@ export function EquipmentCatalog({
   const [showCreateForm, setShowCreateForm] = useState(
     canManageEquipment && initialOpenCreate
   );
-  const isFirstRender = useRef(true);
+  const lastFetchedKeyRef = useRef(
+    JSON.stringify({
+      search: initialSearch,
+      status: "ALL",
+      categoryId: "ALL",
+      locationId: "ALL",
+      includeArchived: false,
+      page: initialData.page,
+    })
+  );
 
   const fetchEquipment = useCallback(
     async (
@@ -152,13 +161,21 @@ export function EquipmentCatalog({
   );
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const queryKey = JSON.stringify({
+      search,
+      status: statusFilter,
+      categoryId: categoryFilter,
+      locationId: locationFilter,
+      includeArchived,
+      page,
+    });
+    if (queryKey === lastFetchedKeyRef.current) {
       return;
     }
 
     const controller = new AbortController();
     const timer = setTimeout(() => {
+      lastFetchedKeyRef.current = queryKey;
       void fetchEquipment(
         {
           search,
@@ -170,7 +187,7 @@ export function EquipmentCatalog({
         },
         controller.signal
       );
-    }, 200);
+    }, 250);
 
     return () => {
       clearTimeout(timer);

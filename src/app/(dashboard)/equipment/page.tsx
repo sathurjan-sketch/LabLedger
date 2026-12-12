@@ -89,6 +89,7 @@ export default async function EquipmentPage({
   return (
     <div className="mx-auto max-w-[1400px]">
       <EquipmentCatalog
+        key={initialSearch}
         initialData={initialData}
         categories={categoryOptions}
         locations={locationOptions}

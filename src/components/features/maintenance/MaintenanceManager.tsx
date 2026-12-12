@@ -206,10 +206,16 @@ export function MaintenanceManager({
   const [resolveNotes, setResolveNotes] = useState("");
 
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
-  const isFirstRender = useRef(true);
+  const lastFetchedKeyRef = useRef(
+    JSON.stringify({ page: initialData.page, status: "ALL" })
+  );
 
   const fetchReports = useCallback(
-    async (targetPage: number, targetStatus: StatusFilter): Promise<void> => {
+    async (
+      targetPage: number,
+      targetStatus: StatusFilter,
+      signal?: AbortSignal
+    ): Promise<void> => {
       setIsLoading(true);
       setErrorMessage(null);
 
@@ -222,7 +228,10 @@ export function MaintenanceManager({
           params.set("status", targetStatus);
         }
 
-        const response = await fetch(`/api/damage-reports?${params.toString()}`);
+        const response = await fetch(`/api/damage-reports?${params.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
         const body = (await response.json()) as DamageListApiResponse;
 
         if (!response.ok || !body.data) {
@@ -235,7 +244,10 @@ export function MaintenanceManager({
         setReports(body.data.items.map(mapRawReport));
         setTotal(body.data.total);
         setPage(body.data.page);
-      } catch {
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
         setErrorMessage("Network error while loading damage reports.");
       } finally {
         setIsLoading(false);
@@ -245,11 +257,18 @@ export function MaintenanceManager({
   );
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const queryKey = JSON.stringify({ page, status: statusFilter });
+    if (queryKey === lastFetchedKeyRef.current) {
       return;
     }
-    void fetchReports(page, statusFilter);
+
+    const controller = new AbortController();
+    lastFetchedKeyRef.current = queryKey;
+    void fetchReports(page, statusFilter, controller.signal);
+
+    return () => {
+      controller.abort();
+    };
   }, [fetchReports, page, statusFilter]);
 
   async function handleVerifySubmit(reportId: string): Promise<void> {
