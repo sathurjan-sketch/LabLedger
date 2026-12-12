@@ -29,7 +29,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** `npm run dev` starts without errors; home page renders a shadcn `Button`; `npm run build` and `npm run lint` pass.
   - **Tests:** `npm run build` and `npm run lint`.
 
-- [ ] **T-002: Set up Prisma + PostgreSQL with User & AuditLog models**
+- [x] **T-002: Set up Prisma + PostgreSQL with User & AuditLog models**
   - **Goal:** Connect Prisma to PostgreSQL, create the Prisma client singleton, and define `User`, `Role`, and `AuditLog`.
   - **Files:** `prisma/schema.prisma`, `src/lib/db.ts`
   - **Requirements:** Add `Role` enum (`STUDENT`, `LAB_ASSISTANT`, `ADMIN`), `User` model (`id`, `clerkId`, `email`, `name`, `role`, `isActive`, `createdAt`, `updatedAt`), and append-only `AuditLog` model (`id`, `actorId`, `action`, `entityType`, `entityId`, `metadata`, `createdAt`) with indexes per `ARCHITECTURE.md`.
@@ -389,6 +389,7 @@ Stop and wait for my next instruction.
 | Date | Task | Result | Notes |
 |------|------|--------|-------|
 | 2026-12-12 | T-001 | Done | Initialized Next.js 15 App Router (strict TS), Tailwind CSS v3, shadcn/ui (`button`, `card`, `badge`, `input`), `qrcode`, `.env.example`, and LabLedger landing page. `lint`, `build`, and `dev` verified. |
+| 2026-12-12 | T-002 | Done | Installed Prisma 6 (`prisma`, `@prisma/client`), defined `Role`, `User`, and `AuditLog` in `prisma/schema.prisma`, created singleton `src/lib/db.ts`. `prisma validate`, `prisma generate`, `lint`, and `build` passed. Pending initial DB migration once `DATABASE_URL` is configured. |
 
 ## Known Issues / Blockers
 
