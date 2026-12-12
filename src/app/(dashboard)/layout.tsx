@@ -1,0 +1,99 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { SignOutButton } from "@clerk/nextjs";
+import type { User } from "@prisma/client";
+import { LogOut, ShieldAlert } from "lucide-react";
+import { Navbar } from "@/components/features/layout/Navbar";
+import { Sidebar } from "@/components/features/layout/Sidebar";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { requireUser } from "@/lib/auth";
+import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
+
+export const dynamic = "force-dynamic";
+
+function DeactivatedAccountView() {
+  const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+      <Card className="w-full max-w-md bg-white" role="alert">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <CardTitle className="text-xl">Account Deactivated</CardTitle>
+          <CardDescription>
+            Your LabLedger account has been deactivated and cannot access
+            protected laboratory resources.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="text-center text-sm text-slate-600">
+          Please contact a laboratory administrator if you believe this is a
+          mistake or need your access restored.
+        </CardContent>
+        <CardFooter className="flex justify-center">
+          {hasClerkKey ? (
+            <SignOutButton redirectUrl="/">
+              <Button variant="outline">
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Sign Out</span>
+              </Button>
+            </SignOutButton>
+          ) : (
+            <Button variant="outline" asChild>
+              <Link href="/sign-in">
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Sign Out</span>
+              </Link>
+            </Button>
+          )}
+        </CardFooter>
+      </Card>
+    </main>
+  );
+}
+
+export default async function DashboardLayout({
+  children,
+}: Readonly<{
+  children: ReactNode;
+}>) {
+  let user: User | null = null;
+  let isDeactivated = false;
+
+  try {
+    user = await requireUser();
+  } catch (error: unknown) {
+    if (error instanceof UnauthorizedError) {
+      redirect("/sign-in");
+    }
+    if (error instanceof ForbiddenError) {
+      isDeactivated = true;
+    } else {
+      throw error;
+    }
+  }
+
+  if (isDeactivated || !user) {
+    return <DeactivatedAccountView />;
+  }
+
+  return (
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      <Sidebar role={user.role} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Navbar userName={user.name} role={user.role} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}

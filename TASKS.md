@@ -82,7 +82,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** First matching email becomes `ADMIN` once; subsequent sign-ups default to `STUDENT`; deactivated users are blocked.
   - **Tests:** Unit tests covering default `STUDENT` creation, idempotent repeat sign-in, `INITIAL_ADMIN_EMAIL` bootstrap (only when 0 admins exist), and deactivated user rejection.
 
-- [ ] **T-009: Protected dashboard shell and shared UI states**
+- [x] **T-009: Protected dashboard shell and shared UI states**
   - **Goal:** Build the responsive protected layout with role-based navigation, user menu, and reusable empty/loading/error components.
   - **Files:** `src/app/(dashboard)/layout.tsx`, `src/app/(dashboard)/dashboard/page.tsx`, `src/components/features/layout/Sidebar.tsx`, `src/components/features/layout/Navbar.tsx`, `src/components/features/layout/RoleBadge.tsx`, `src/components/features/layout/EmptyState.tsx`
   - **Requirements:** Render mobile-friendly navigation showing links allowed for the current user's role (`STUDENT`, `LAB_ASSISTANT`, `ADMIN`), user role badge, and Clerk `<UserButton />`; handle deactivated user state cleanly.
@@ -396,6 +396,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-006 | Done | Created `src/lib/errors.ts` (`AppError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`), updated `src/lib/auth.ts` to use/re-export them, created `src/lib/api-response.ts` (`ok`, `created`, `handleApiError` with Zod & safe 500 handling), and added 16 unit tests in `tests/unit/api-response.test.ts`. `test` (35/35), `lint`, and `build` passed. |
 | 2026-12-12 | T-007 | Done | Created append-only `src/server/services/audit.service.ts` (`recordAuditLog` accepting `PrismaClient` or `Prisma.TransactionClient`) and 5 unit tests in `tests/unit/audit.service.test.ts`. `test` (40/40), `lint`, and `build` passed. |
 | 2026-12-12 | T-008 | Done | Implemented `syncClerkUser` in `src/server/services/user.service.ts` (idempotent first-login sync, `BR-01` default `STUDENT` + `INITIAL_ADMIN_EMAIL` bootstrap when 0 admins exist + `BR-09` transactional `BOOTSTRAP_ADMIN` audit log), wired first-login sync in `src/lib/auth.ts`, and added 8 unit tests in `tests/unit/user-sync.test.ts`. `test` (48/48), `lint`, and `build` passed. |
+| 2026-12-12 | T-009 | Done | Built `RoleBadge`, `EmptyState`, responsive `Sidebar` and `Navbar` with role-based navigation and guarded `<UserButton />`, protected `src/app/(dashboard)/layout.tsx` (redirecting `UnauthorizedError` to `/sign-in` and rendering deactivated-account card on `ForbiddenError`), and starter `dashboard/page.tsx`. `test` (48/48), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
