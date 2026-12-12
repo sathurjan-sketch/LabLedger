@@ -2,6 +2,10 @@ import { auth } from "@clerk/nextjs/server";
 import type { Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
+import {
+  syncClerkUser,
+  type SyncClerkUserInput,
+} from "@/server/services/user.service";
 
 export { ForbiddenError, UnauthorizedError };
 
@@ -15,9 +19,58 @@ export function hasRequiredRole(userRole: Role, minRole: Role): boolean {
   return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[minRole];
 }
 
+export interface ClerkEmailAddressLike {
+  readonly id: string;
+  readonly emailAddress: string;
+  readonly verification?: { readonly status?: string | null } | null;
+}
+
+export interface ClerkUserProfileLike {
+  readonly id: string;
+  readonly primaryEmailAddressId?: string | null;
+  readonly emailAddresses: ReadonlyArray<ClerkEmailAddressLike>;
+  readonly firstName?: string | null;
+  readonly lastName?: string | null;
+  readonly username?: string | null;
+}
+
+export function extractSyncInputFromClerkUser(
+  clerkUser: ClerkUserProfileLike
+): SyncClerkUserInput | null {
+  const primary = clerkUser.emailAddresses.find(
+    (entry) => entry.id === clerkUser.primaryEmailAddressId
+  );
+  const verifiedPrimary =
+    primary && primary.verification?.status === "verified" ? primary : null;
+  const verifiedFallback = clerkUser.emailAddresses.find(
+    (entry) => entry.verification?.status === "verified"
+  );
+  const chosenEmail = verifiedPrimary ?? verifiedFallback ?? primary ?? clerkUser.emailAddresses[0];
+
+  if (!chosenEmail?.emailAddress) {
+    return null;
+  }
+
+  const fullName = [clerkUser.firstName, clerkUser.lastName]
+    .filter((part): part is string => Boolean(part && part.trim()))
+    .join(" ")
+    .trim();
+
+  const name =
+    fullName || clerkUser.username?.trim() || chosenEmail.emailAddress;
+
+  return {
+    clerkId: clerkUser.id,
+    email: chosenEmail.emailAddress,
+    name,
+    emailVerified: Boolean(verifiedPrimary ?? verifiedFallback),
+  };
+}
+
 export interface AuthDependencies {
   getClerkUserId: () => Promise<string | null>;
   findUserByClerkId: (clerkId: string) => Promise<User | null>;
+  syncMissingUser?: (clerkId: string) => Promise<User | null>;
 }
 
 export function createAuthHelpers(deps: AuthDependencies) {
@@ -27,7 +80,16 @@ export function createAuthHelpers(deps: AuthDependencies) {
       return null;
     }
 
-    return deps.findUserByClerkId(clerkId);
+    const existing = await deps.findUserByClerkId(clerkId);
+    if (existing) {
+      return existing;
+    }
+
+    if (!deps.syncMissingUser) {
+      return null;
+    }
+
+    return deps.syncMissingUser(clerkId);
   }
 
   async function requireUser(): Promise<User> {
@@ -66,6 +128,20 @@ const defaultAuthHelpers = createAuthHelpers({
   },
   findUserByClerkId: (clerkId: string) =>
     db.user.findUnique({ where: { clerkId } }),
+  syncMissingUser: async (clerkId: string) => {
+    const { currentUser } = await import("@clerk/nextjs/server");
+    const clerkUser = await currentUser();
+    if (!clerkUser || clerkUser.id !== clerkId) {
+      return null;
+    }
+
+    const syncInput = extractSyncInputFromClerkUser(clerkUser);
+    if (!syncInput) {
+      return null;
+    }
+
+    return syncClerkUser(syncInput);
+  },
 });
 
 export const getCurrentUser = defaultAuthHelpers.getCurrentUser;

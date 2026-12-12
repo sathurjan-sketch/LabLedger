@@ -75,7 +75,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Audit log records persist with `actorId`, `action`, `entityType`, `entityId`, and optional JSON `metadata`.
   - **Tests:** Unit tests verifying `recordAuditLog` writes expected payloads.
 
-- [ ] **T-008: Sync Clerk user to database & Initial Admin Bootstrap**
+- [x] **T-008: Sync Clerk user to database & Initial Admin Bootstrap**
   - **Goal:** Sync Clerk users on first sign-in, enforce active status, and bootstrap the first Admin from `INITIAL_ADMIN_EMAIL`.
   - **Files:** `src/server/services/user.service.ts`, `src/lib/auth.ts`, `tests/unit/user-sync.test.ts`
   - **Requirements:** Enforce `BR-01`: new users default to `STUDENT` and `isActive = true`; if no `ADMIN` exists yet and verified Clerk email matches server-side `INITIAL_ADMIN_EMAIL` (case-insensitive), create as `ADMIN` and write `BOOTSTRAP_ADMIN` audit log in the same transaction; block deactivated (`isActive = false`) users in `requireUser()` with `ForbiddenError`.
@@ -395,6 +395,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-005 | Done | `build` script is now `prisma generate && next build`. Created initial migration `20261212000000_init_user_audit` (via `prisma migrate diff`, so no `migrate dev` was run against the production DB) and applied it with `prisma migrate deploy`; `migrate status` reports up to date. Vercel project `lab-ledger` has all 7 env vars set. Live smoke check on `https://lab-ledger-jet.vercel.app`: `/` 200, `/api/health` 200 `{"data":{"status":"ok"}}`, `/sign-in` 200, signed-out `/dashboard` 307. Interactive Clerk login not yet tested by hand. |
 | 2026-12-12 | T-006 | Done | Created `src/lib/errors.ts` (`AppError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`), updated `src/lib/auth.ts` to use/re-export them, created `src/lib/api-response.ts` (`ok`, `created`, `handleApiError` with Zod & safe 500 handling), and added 16 unit tests in `tests/unit/api-response.test.ts`. `test` (35/35), `lint`, and `build` passed. |
 | 2026-12-12 | T-007 | Done | Created append-only `src/server/services/audit.service.ts` (`recordAuditLog` accepting `PrismaClient` or `Prisma.TransactionClient`) and 5 unit tests in `tests/unit/audit.service.test.ts`. `test` (40/40), `lint`, and `build` passed. |
+| 2026-12-12 | T-008 | Done | Implemented `syncClerkUser` in `src/server/services/user.service.ts` (idempotent first-login sync, `BR-01` default `STUDENT` + `INITIAL_ADMIN_EMAIL` bootstrap when 0 admins exist + `BR-09` transactional `BOOTSTRAP_ADMIN` audit log), wired first-login sync in `src/lib/auth.ts`, and added 8 unit tests in `tests/unit/user-sync.test.ts`. `test` (48/48), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
