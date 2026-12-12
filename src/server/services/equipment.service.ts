@@ -28,7 +28,7 @@ export type EquipmentTransactionClient = Pick<
   Prisma.TransactionClient,
   "equipment" | "category" | "location"
 > &
-  Partial<Pick<Prisma.TransactionClient, "borrowRequest">> &
+  Partial<Pick<Prisma.TransactionClient, "borrowRequest" | "damageReport">> &
   AuditDbClient;
 
 export interface EquipmentDbClient {
@@ -63,7 +63,15 @@ const defaultCountBorrowRequests = async (
   return tx.borrowRequest.count({ where: { equipmentId } });
 };
 
-const defaultCountDamageReports = async (): Promise<number> => 0;
+const defaultCountDamageReports = async (
+  tx: EquipmentTransactionClient,
+  equipmentId: string
+): Promise<number> => {
+  if (!tx.damageReport) {
+    return 0;
+  }
+  return tx.damageReport.count({ where: { equipmentId } });
+};
 
 function getPrismaErrorCode(error: unknown): string | null {
   if (typeof error !== "object" || error === null) {

@@ -268,14 +268,14 @@ Stop and wait for my next instruction.
 
 ### F-06: Damage Reporting & Maintenance
 
-- [ ] **T-031: F-06 — DamageReport Prisma model**
+- [x] **T-031: F-06 — DamageReport Prisma model**
   - **Goal:** Add `DamageReport` and `DamageStatus` to Prisma and run migration.
   - **Files:** `prisma/schema.prisma`
   - **Requirements:** Add `DamageStatus` (`PENDING_VERIFICATION`, `VERIFIED`, `IN_REPAIR`, `RESOLVED`) and `DamageReport` (`id`, `equipmentId`, `reportedById`, `verifiedById`, `description`, `status`, `repairNotes`, `resolvedAt`, `createdAt`, `updatedAt`) with indexes per `ARCHITECTURE.md`.
   - **Acceptance criteria:** Migration applies cleanly.
   - **Tests:** `npx prisma migrate status`.
 
-- [ ] **T-032: F-06 — Maintenance Zod validation schemas**
+- [x] **T-032: F-06 — Maintenance Zod validation schemas**
   - **Goal:** Add Zod schemas for reporting damage, verifying reports, and resolving repairs.
   - **Files:** `src/lib/validations/maintenance.schema.ts`, `tests/unit/maintenance.schema.test.ts`
   - **Requirements:** Define `createDamageReportSchema`, `verifyDamageReportSchema` (`targetStatus`: `"DAMAGED" | "IN_MAINTENANCE"`, optional `repairNotes`), and `resolveDamageReportSchema` (`repairNotes` required).
@@ -418,6 +418,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-028 | Done | Implemented transactional borrowing lifecycle service in `src/server/services/borrowing.service.ts` (`listBorrowRequests`, `createBorrowRequest`, `cancelBorrowRequest`, `approveBorrowRequest`, `rejectBorrowRequest`, `issueBorrowRequest`, `returnBorrowRequest` enforcing `BR-02`–`BR-06` and `BR-09`), plus 12 unit tests in `tests/unit/borrowing.service.test.ts`. `test` (159/159), `lint`, and `build` passed. |
 | 2026-12-12 | T-029 | Done | Added `/api/borrowings` (`GET`/`POST`) and `PATCH`/`POST` lifecycle transition routes (`/cancel`, `/approve`, `/reject`, `/issue`, `/return`), plus integration tests in `tests/integration/borrowings.route.test.ts`. |
 | 2026-12-12 | T-030 | Done | Built `BorrowStatusBadge` (with dynamic `Overdue` badge), `BorrowRequestForm` (pre-selecting `?equipmentId=` from `/equipment/[id]`), `BorrowingManager` (status/overdue filters, pagination, cancel, approve/reject, issue, and return inspection workflows), and `/borrowings` page. `test` (164/164), `lint`, and `build` passed. |
+| 2026-12-12 | T-031 | Done | Added `DamageStatus` (`PENDING_VERIFICATION`, `VERIFIED`, `IN_REPAIR`, `RESOLVED`) and `DamageReport` (`equipment`, `reportedBy`, `verifiedBy` relations and indexes `[equipmentId, status]`, `[status]` per `ARCHITECTURE.md`) to `prisma/schema.prisma`, applied non-destructive migration `20261212130000_add_damage_reports` (`Database schema is up to date!`), and wired `BR-08` `countDamageReportsByEquipment` in `equipment.service.ts` to `tx.damageReport.count(...)`. |
+| 2026-12-12 | T-032 | Done | Created `src/lib/validations/maintenance.schema.ts` (`damageStatusSchema`, `verifyTargetStatusSchema`, `createDamageReportSchema`, `verifyDamageReportSchema`, `resolveDamageReportSchema`, `damageReportFilterSchema`, plus inferred types) and 6 unit tests in `tests/unit/maintenance.schema.test.ts`. `test` (170/170), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 

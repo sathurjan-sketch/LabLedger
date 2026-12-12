@@ -34,6 +34,13 @@ enum ReturnCondition {
   DAMAGED
 }
 
+enum DamageStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  IN_REPAIR
+  RESOLVED
+}
+
 model User {
   id        String   @id @default(cuid())
   clerkId   String   @unique
@@ -48,6 +55,8 @@ model User {
   approvedRequests BorrowRequest[] @relation("ApprovedByStaff")
   issuedRequests   BorrowRequest[] @relation("IssuedByStaff")
   returnedRequests BorrowRequest[] @relation("ReturnedToStaff")
+  damageReports    DamageReport[]  @relation("ReportedByUser")
+  verifiedReports  DamageReport[]  @relation("VerifiedByStaff")
   auditLogs        AuditLog[]      @relation("AuditActor")
 
   @@index([role])
@@ -105,6 +114,7 @@ model Equipment {
   category       Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   location       Location        @relation(fields: [locationId], references: [id], onDelete: Restrict)
   borrowRequests BorrowRequest[]
+  damageReports  DamageReport[]
 
   @@index([status, isArchived])
   @@index([categoryId])
@@ -139,4 +149,24 @@ model BorrowRequest {
   @@index([equipmentId, status])
   @@index([studentId, status])
   @@index([status, dueDate])
+}
+
+model DamageReport {
+  id           String       @id @default(cuid())
+  equipmentId  String
+  reportedById String
+  verifiedById String?
+  description  String
+  status       DamageStatus @default(PENDING_VERIFICATION)
+  repairNotes  String?
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  equipment  Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  reportedBy User      @relation("ReportedByUser", fields: [reportedById], references: [id], onDelete: Restrict)
+  verifiedBy User?     @relation("VerifiedByStaff", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([equipmentId, status])
+  @@index([status])
 }
