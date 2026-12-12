@@ -110,7 +110,7 @@ export function DamageReportForm({
           id="damage-equipment"
           aria-invalid={Boolean(errors.equipmentId)}
           disabled={isSubmitting}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-9 w-full rounded-[6px] border border-[#E1E6ED] bg-white px-3 py-1 text-sm text-[#172335] focus-visible:border-[#356AE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25"
           {...register("equipmentId")}
         >
           <option value="">Select an equipment item...</option>
@@ -140,7 +140,7 @@ export function DamageReportForm({
           aria-invalid={Boolean(errors.description)}
           disabled={isSubmitting}
           placeholder="Describe what is damaged, malfunctioning, or missing (5–1000 characters)..."
-          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex w-full rounded-[6px] border border-[#E1E6ED] bg-white px-3 py-2 text-sm text-[#172335] placeholder:text-[#64748B]/75 focus-visible:border-[#356AE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25"
           {...register("description")}
         />
         {errors.description ? (

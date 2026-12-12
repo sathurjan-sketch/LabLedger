@@ -64,7 +64,7 @@ interface EquipmentListApiResponse {
 }
 
 const SELECT_CLASS_NAME =
-  "flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 transition-colors focus-visible:border-blue-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700";
+  "flex h-9 w-full rounded-[6px] border border-[#E1E6ED] bg-white px-3 py-1 text-sm text-[#172335] transition-colors focus-visible:border-[#356AE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25";
 
 export function EquipmentCatalog({
   initialData,
@@ -247,12 +247,12 @@ export function EquipmentCatalog({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#E1E6ED] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-[#172335]">
             Equipment Inventory
           </h1>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             Track individual laboratory assets by Asset ID, Serial Number,
             Equipment Condition, and Laboratory Location.
           </p>
@@ -468,16 +468,16 @@ export function EquipmentCatalog({
               <div
                 role="group"
                 aria-label="Equipment view mode"
-                className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5"
+                className="inline-flex rounded-[6px] border border-[#E1E6ED] bg-[#F3F5F8] p-0.5"
               >
                 <button
                   type="button"
                   onClick={() => setViewMode("table")}
                   aria-pressed={viewMode === "table"}
-                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
                     viewMode === "table"
-                      ? "bg-white text-slate-900 shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-white text-[#172335] shadow-[0_1px_2px_rgba(22,38,59,0.06)]"
+                      : "text-[#64748B] hover:text-[#172335]"
                   }`}
                 >
                   <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -487,10 +487,10 @@ export function EquipmentCatalog({
                   type="button"
                   onClick={() => setViewMode("grid")}
                   aria-pressed={viewMode === "grid"}
-                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
                     viewMode === "grid"
-                      ? "bg-white text-slate-900 shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-white text-[#172335] shadow-[0_1px_2px_rgba(22,38,59,0.06)]"
+                      : "text-[#64748B] hover:text-[#172335]"
                   }`}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -554,40 +554,43 @@ export function EquipmentCatalog({
           ) : (
             <>
               {viewMode === "table" ? (
-                <div className="overflow-x-auto rounded-md border border-slate-200">
-                  <table className="w-full border-collapse text-left text-sm">
+                <div className="overflow-x-auto rounded-[8px] border border-[#E1E6ED]">
+                  <table className="w-full min-w-[820px] border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        <th scope="col" className="px-3 py-2.5">
+                      <tr className="border-b border-[#E1E6ED] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                        <th scope="col" className="min-w-[115px] px-3 py-2.5">
                           Asset ID
                         </th>
-                        <th scope="col" className="px-3 py-2.5">
+                        <th scope="col" className="min-w-[220px] px-3 py-2.5">
                           Equipment Name
                         </th>
-                        <th scope="col" className="px-3 py-2.5">
+                        <th scope="col" className="min-w-[150px] px-3 py-2.5">
                           Category
                         </th>
-                        <th scope="col" className="px-3 py-2.5">
+                        <th scope="col" className="min-w-[150px] px-3 py-2.5">
                           Laboratory Location
                         </th>
-                        <th scope="col" className="px-3 py-2.5">
+                        <th scope="col" className="min-w-[130px] px-3 py-2.5">
                           Equipment Condition
                         </th>
-                        <th scope="col" className="px-3 py-2.5 text-right">
+                        <th
+                          scope="col"
+                          className="min-w-[165px] px-3 py-2.5 text-right"
+                        >
                           Actions
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200/70 bg-white">
+                    <tbody className="divide-y divide-[#E1E6ED]/80 bg-white">
                       {data.items.map((item) => (
                         <tr
                           key={item.id}
-                          className="transition-colors hover:bg-slate-50/80"
+                          className="transition-colors hover:bg-[#F8FAFC]"
                         >
                           <td className="whitespace-nowrap px-3 py-2.5">
                             <Link
                               href={`/equipment/${item.id}`}
-                              className="font-mono text-xs font-medium text-blue-700 hover:underline"
+                              className="font-mono text-xs font-medium text-[#356AE6] hover:underline"
                             >
                               {item.assetCode}
                             </Link>
@@ -597,14 +600,14 @@ export function EquipmentCatalog({
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
                                 href={`/equipment/${item.id}`}
-                                className="font-medium text-slate-900 hover:text-blue-700 hover:underline"
+                                className="font-medium text-[#172335] hover:text-[#356AE6] hover:underline"
                               >
                                 {item.name}
                               </Link>
                               {item.isArchived ? (
                                 <Badge
                                   variant="secondary"
-                                  className="inline-flex items-center gap-1 rounded-md text-xs"
+                                  className="inline-flex items-center gap-1 rounded-[4px] text-[11px]"
                                 >
                                   <Archive
                                     className="h-3 w-3"
@@ -615,10 +618,10 @@ export function EquipmentCatalog({
                               ) : null}
                             </div>
                             {item.serialNumber || item.description ? (
-                              <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
+                              <p className="mt-0.5 line-clamp-1 text-xs text-[#64748B]">
                                 {item.serialNumber ? (
                                   <span className="font-mono">
-                                    Serial Number: {item.serialNumber}
+                                    S/N: {item.serialNumber}
                                   </span>
                                 ) : (
                                   item.description
@@ -627,11 +630,11 @@ export function EquipmentCatalog({
                             ) : null}
                           </td>
 
-                          <td className="whitespace-nowrap px-3 py-2.5 text-xs text-slate-700">
+                          <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[#64748B]">
                             {item.category.name}
                           </td>
 
-                          <td className="whitespace-nowrap px-3 py-2.5 text-xs text-slate-700">
+                          <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[#64748B]">
                             {item.location.name}
                           </td>
 
@@ -644,7 +647,7 @@ export function EquipmentCatalog({
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-7 px-2.5 text-xs"
+                                className="h-7 rounded-[6px] px-2.5 text-xs"
                                 asChild
                               >
                                 <Link href={`/equipment/${item.id}`}>
@@ -660,7 +663,7 @@ export function EquipmentCatalog({
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-7 border-blue-200 bg-blue-50 px-2.5 text-xs text-blue-800 hover:bg-blue-100"
+                                  className="h-7 rounded-[6px] border-[#356AE6]/25 bg-[#356AE6]/10 px-2.5 text-xs text-[#356AE6] hover:bg-[#356AE6]/15"
                                   asChild
                                 >
                                   <Link
@@ -686,13 +689,13 @@ export function EquipmentCatalog({
                   {data.items.map((item) => (
                     <article
                       key={item.id}
-                      className="flex flex-col justify-between rounded-md border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
+                      className="flex flex-col justify-between rounded-[8px] border border-[#E1E6ED] bg-white p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)] transition-colors hover:border-[#356AE6]/40"
                     >
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-2">
                           <Link
                             href={`/equipment/${item.id}`}
-                            className="font-mono text-xs font-semibold text-blue-700 hover:underline"
+                            className="font-mono text-xs font-semibold text-[#356AE6] hover:underline"
                           >
                             {item.assetCode}
                           </Link>
@@ -701,7 +704,7 @@ export function EquipmentCatalog({
                             {item.isArchived ? (
                               <Badge
                                 variant="secondary"
-                                className="inline-flex items-center gap-1 rounded-md text-xs"
+                                className="inline-flex items-center gap-1 rounded-[4px] text-[11px]"
                               >
                                 <Archive
                                   className="h-3 w-3"
@@ -716,41 +719,41 @@ export function EquipmentCatalog({
                         <div>
                           <Link
                             href={`/equipment/${item.id}`}
-                            className="block text-sm font-semibold text-slate-900 hover:text-blue-700 hover:underline"
+                            className="block text-sm font-semibold text-[#172335] hover:text-[#356AE6] hover:underline"
                           >
                             {item.name}
                           </Link>
-                          <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                          <p className="mt-0.5 font-mono text-[11px] text-[#64748B]">
                             S/N: {item.serialNumber ?? "Not recorded"}
                           </p>
                         </div>
 
-                        <dl className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2.5 text-xs">
+                        <dl className="grid grid-cols-2 gap-2 border-t border-[#E1E6ED]/70 pt-2.5 text-xs">
                           <div>
-                            <dt className="text-[11px] text-slate-400">
+                            <dt className="font-mono text-[10px] uppercase tracking-wider text-[#64748B]">
                               Category
                             </dt>
-                            <dd className="mt-0.5 truncate font-medium text-slate-700">
+                            <dd className="mt-0.5 truncate font-medium text-[#172335]">
                               {item.category.name}
                             </dd>
                           </div>
                           <div>
-                            <dt className="text-[11px] text-slate-400">
-                              Laboratory Location
+                            <dt className="font-mono text-[10px] uppercase tracking-wider text-[#64748B]">
+                              Location
                             </dt>
-                            <dd className="mt-0.5 truncate font-medium text-slate-700">
+                            <dd className="mt-0.5 truncate font-medium text-[#172335]">
                               {item.location.name}
                             </dd>
                           </div>
                         </dl>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E1E6ED]/70 pt-3">
                         <div className="flex items-center gap-1.5">
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 px-2.5 text-xs"
+                            className="h-7 rounded-[6px] px-2.5 text-xs"
                             asChild
                           >
                             <Link href={`/equipment/${item.id}`}>
@@ -764,7 +767,7 @@ export function EquipmentCatalog({
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 px-2.5 text-xs"
+                            className="h-7 rounded-[6px] px-2.5 text-xs"
                             asChild
                           >
                             <Link href={`/equipment/${item.id}`}>
@@ -781,7 +784,7 @@ export function EquipmentCatalog({
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 border-blue-200 bg-blue-50 px-2.5 text-xs text-blue-800 hover:bg-blue-100"
+                            className="h-7 rounded-[6px] border-[#356AE6]/25 bg-[#356AE6]/10 px-2.5 text-xs text-[#356AE6] hover:bg-[#356AE6]/15"
                             asChild
                           >
                             <Link href={`/borrowings?equipmentId=${item.id}`}>

@@ -161,7 +161,7 @@ function formatDateTime(iso: string): string {
 }
 
 const SELECT_CLASS_NAME =
-  "flex h-9 rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 focus-visible:border-blue-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700";
+  "flex h-9 rounded-[6px] border border-[#E1E6ED] bg-white px-3 py-1 text-sm text-[#172335] focus-visible:border-[#356AE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25";
 
 export function BorrowingManager({
   initialData,
@@ -322,12 +322,12 @@ export function BorrowingManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#E1E6ED] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-[#172335]">
             {isStaff ? "Borrowing & Loans" : "My Borrowing & Loans"}
           </h1>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             {isStaff
               ? "Review pending loan requests, issue approved equipment to custodians, and record returned condition."
               : "Request available laboratory equipment (up to 7 days) and monitor your Expected Return Dates."}
@@ -373,7 +373,7 @@ export function BorrowingManager({
       {statusMessage ? (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          className="flex items-start gap-2 rounded-[6px] border border-[#16835D]/30 bg-[#16835D]/10 px-4 py-3 text-sm text-[#16835D]"
         >
           <CheckCircle2
             className="mt-0.5 h-4 w-4 shrink-0"
@@ -386,7 +386,7 @@ export function BorrowingManager({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-[6px] border border-[#C44747]/30 bg-[#C44747]/10 px-4 py-3 text-sm text-[#C44747]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -523,20 +523,20 @@ export function BorrowingManager({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-md border border-slate-200 bg-white p-4"
+                    className="rounded-[8px] border border-[#E1E6ED] bg-white p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)]"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/equipment/${item.equipment.id}`}
-                            className="font-mono text-xs font-medium text-blue-700 hover:underline"
+                            className="font-mono text-xs font-medium text-[#356AE6] hover:underline"
                           >
                             {item.equipment.assetCode}
                           </Link>
                           <Link
                             href={`/equipment/${item.equipment.id}`}
-                            className="font-medium text-slate-900 hover:text-blue-700 hover:underline"
+                            className="font-medium text-[#172335] hover:text-[#356AE6] hover:underline"
                           >
                             {item.equipment.name}
                           </Link>
@@ -546,7 +546,7 @@ export function BorrowingManager({
                           />
                         </div>
 
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-[#64748B]">
                           {item.equipment.categoryName} · Laboratory Location:{" "}
                           {item.equipment.locationName}
                           {isStaff
@@ -554,9 +554,9 @@ export function BorrowingManager({
                             : ""}
                         </p>
 
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-[#64748B]">
                           Expected Return Date:{" "}
-                          <span className="font-mono font-medium text-slate-900">
+                          <span className="font-mono font-medium text-[#172335]">
                             {formatDateTime(item.dueDate)}
                           </span>
                           {item.issuedAt ? (
@@ -705,7 +705,7 @@ export function BorrowingManager({
 
                     {isStaff && isRejecting ? (
                       <form
-                        className="mt-4 flex flex-col gap-2 rounded-md border bg-slate-50 p-3 sm:flex-row sm:items-end"
+                        className="mt-4 flex flex-col gap-2 rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3 sm:flex-row sm:items-end"
                         onSubmit={(event) => {
                           event.preventDefault();
                           void runTransition(
@@ -762,7 +762,7 @@ export function BorrowingManager({
 
                     {isStaff && isReturning ? (
                       <form
-                        className="mt-4 grid gap-3 rounded-md border bg-slate-50 p-3 sm:grid-cols-12"
+                        className="mt-4 grid gap-3 rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3 sm:grid-cols-12"
                         onSubmit={(event) => {
                           event.preventDefault();
                           void runTransition(

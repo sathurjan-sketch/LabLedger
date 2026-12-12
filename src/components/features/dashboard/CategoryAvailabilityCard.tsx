@@ -44,7 +44,7 @@ export function CategoryAvailabilityCard({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[500px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-[#E1E6ED] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 <th scope="col" className="px-4 py-2">
                   Category
                 </th>
@@ -52,55 +52,78 @@ export function CategoryAvailabilityCard({
                   Available / Total
                 </th>
                 <th scope="col" className="px-3 py-2 text-right">
-                  On Loan
+                  Issued
                 </th>
                 <th scope="col" className="px-3 py-2 text-right">
                   Maintenance
                 </th>
-                <th scope="col" className="w-36 px-4 py-2">
+                <th scope="col" className="w-40 px-4 py-2">
                   Availability
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/70">
-              {categories.map((row) => (
-                <tr
-                  key={row.categoryId}
-                  className="transition-colors hover:bg-slate-50/70"
-                >
-                  <td className="px-4 py-2.5 font-medium text-slate-900">
-                    {row.categoryName}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono tabular-nums text-slate-700">
-                    <span className="font-semibold text-slate-900">
-                      {row.available}
-                    </span>
-                    <span className="text-slate-400"> / {row.total}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono tabular-nums text-slate-600">
-                    {row.borrowed}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono tabular-nums text-slate-600">
-                    {row.maintenance}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#E1E6ED]"
-                        aria-hidden="true"
-                      >
-                        <div
-                          className="h-full rounded-[2px] bg-[#356AE6]"
-                          style={{ width: `${row.availabilityPercent}%` }}
-                        />
-                      </div>
-                      <span className="w-9 text-right font-mono text-[11px] tabular-nums text-slate-600">
-                        {row.availabilityPercent}%
+            <tbody className="divide-y divide-[#E1E6ED]/80">
+              {categories.map((row) => {
+                const availPct =
+                  row.total > 0 ? (row.available / row.total) * 100 : 0;
+                const borrowedPct =
+                  row.total > 0 ? (row.borrowed / row.total) * 100 : 0;
+                const maintPct =
+                  row.total > 0 ? (row.maintenance / row.total) * 100 : 0;
+
+                return (
+                  <tr
+                    key={row.categoryId}
+                    className="transition-colors hover:bg-[#F8FAFC]"
+                  >
+                    <td className="px-4 py-2.5 font-medium text-[#172335]">
+                      {row.categoryName}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono tabular-nums text-[#64748B]">
+                      <span className="font-semibold text-[#172335]">
+                        {row.available}
                       </span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                      <span className="text-slate-400"> / {row.total}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono tabular-nums text-[#64748B]">
+                      {row.borrowed}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono tabular-nums text-[#64748B]">
+                      {row.maintenance}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="flex h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#E1E6ED]"
+                          aria-hidden="true"
+                        >
+                          {availPct > 0 ? (
+                            <div
+                              className="h-full bg-[#16835D]"
+                              style={{ width: `${availPct}%` }}
+                            />
+                          ) : null}
+                          {borrowedPct > 0 ? (
+                            <div
+                              className="h-full bg-[#356AE6]"
+                              style={{ width: `${borrowedPct}%` }}
+                            />
+                          ) : null}
+                          {maintPct > 0 ? (
+                            <div
+                              className="h-full bg-[#C18A27]"
+                              style={{ width: `${maintPct}%` }}
+                            />
+                          ) : null}
+                        </div>
+                        <span className="w-9 text-right font-mono text-[11px] tabular-nums text-[#64748B]">
+                          {row.availabilityPercent}%
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

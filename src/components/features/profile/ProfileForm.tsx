@@ -72,7 +72,7 @@ export function ProfileForm({ initialName }: ProfileFormProps) {
       <div className="space-y-2">
         <label
           htmlFor="profile-name"
-          className="text-sm font-medium text-slate-900"
+          className="text-sm font-medium text-[#172335]"
         >
           Display Name
         </label>
@@ -104,7 +104,7 @@ export function ProfileForm({ initialName }: ProfileFormProps) {
       {serverError ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-[6px] border border-[#C44747]/30 bg-[#C44747]/10 px-3 py-2 text-sm text-[#C44747]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{serverError}</span>
@@ -114,7 +114,7 @@ export function ProfileForm({ initialName }: ProfileFormProps) {
       {successMessage ? (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+          className="flex items-start gap-2 rounded-[6px] border border-[#16835D]/30 bg-[#16835D]/10 px-3 py-2 text-sm text-[#16835D]"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{successMessage}</span>

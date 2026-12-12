@@ -148,8 +148,8 @@ export function EquipmentDetailActions({
 
         {canArchive ? (
           confirmingArchive ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-md border bg-white px-3 py-1.5">
-              <span className="text-xs font-medium text-slate-700">
+            <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-[#E1E6ED] bg-white px-3 py-1.5">
+              <span className="text-xs font-medium text-[#172335]">
                 {equipment.isArchived
                   ? "Restore this item to active lists?"
                   : "Archive this equipment item?"}
@@ -224,7 +224,7 @@ export function EquipmentDetailActions({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-[6px] border border-[#C44747]/30 bg-[#C44747]/10 px-4 py-3 text-sm text-[#C44747]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -234,7 +234,7 @@ export function EquipmentDetailActions({
       {statusMessage ? (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          className="flex items-start gap-2 rounded-[6px] border border-[#16835D]/30 bg-[#16835D]/10 px-4 py-3 text-sm text-[#16835D]"
         >
           <CheckCircle2
             className="mt-0.5 h-4 w-4 shrink-0"

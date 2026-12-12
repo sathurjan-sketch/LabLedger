@@ -57,7 +57,7 @@ export function EquipmentQrCard({
       </CardHeader>
 
       <CardContent className="flex flex-col items-center text-center">
-        <div className="rounded-lg border bg-white p-3 print:border-0 print:p-1">
+        <div className="rounded-[6px] border border-[#E1E6ED] bg-white p-3 print:border-0 print:p-1">
           <Image
             src={qrDataUrl}
             alt={`QR code for ${assetCode} (${name})`}
@@ -69,14 +69,14 @@ export function EquipmentQrCard({
         </div>
 
         <div className="mt-4 space-y-1">
-          <p className="font-mono text-base font-bold tracking-wider text-slate-900">
+          <p className="font-mono text-base font-bold tracking-wider text-[#172335]">
             {assetCode}
           </p>
-          <p className="text-sm font-medium text-slate-800">{name}</p>
+          <p className="text-sm font-medium text-[#172335]">{name}</p>
           {locationName ? (
-            <p className="text-xs text-slate-600">{locationName}</p>
+            <p className="text-xs text-[#64748B]">{locationName}</p>
           ) : null}
-          <p className="break-all pt-1 font-mono text-[11px] text-slate-500">
+          <p className="break-all pt-1 font-mono text-[11px] text-[#64748B]">
             {url}
           </p>
         </div>

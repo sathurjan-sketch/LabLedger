@@ -28,11 +28,11 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+      <div className="border-b border-[#E1E6ED] pb-4">
+        <h1 className="text-xl font-semibold tracking-tight text-[#172335]">
           Account Settings
         </h1>
-        <p className="mt-0.5 text-xs text-slate-600">
+        <p className="mt-0.5 text-xs text-[#64748B]">
           Review your laboratory credentials, assigned role, and display name.
         </p>
       </div>
@@ -46,19 +46,19 @@ export default async function ProfilePage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-md border bg-slate-50/70 p-3">
-              <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+              <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                 <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Email</span>
               </dt>
-              <dd className="mt-1.5 break-all text-sm font-medium text-slate-900">
+              <dd className="mt-1.5 break-all font-mono text-xs font-medium text-[#172335]">
                 {user.email}
               </dd>
             </div>
 
-            <div className="rounded-md border bg-slate-50/70 p-3">
-              <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+              <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                 <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Role</span>
               </dt>
@@ -67,15 +67,15 @@ export default async function ProfilePage() {
               </dd>
             </div>
 
-            <div className="rounded-md border bg-slate-50/70 p-3">
-              <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+              <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                 <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Account Status</span>
               </dt>
               <dd className="mt-1.5">
                 <Badge
                   variant="outline"
-                  className="inline-flex items-center gap-1 rounded-md border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
+                  className="inline-flex items-center gap-1 rounded-[4px] border-[#16835D]/25 bg-[#16835D]/10 px-2 py-0.5 text-[11px] font-medium text-[#16835D]"
                 >
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   <span>{user.isActive ? "Active" : "Inactive"}</span>
@@ -83,11 +83,11 @@ export default async function ProfilePage() {
               </dd>
             </div>
 
-            <div className="rounded-md border bg-slate-50/70 p-3">
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+              <dt className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                 Member Since
               </dt>
-              <dd className="mt-1.5 text-sm font-medium text-slate-900">
+              <dd className="mt-1.5 font-mono text-xs font-medium text-[#172335]">
                 {user.createdAt.toLocaleDateString("en-US", {
                   year: "numeric",
                   month: "short",

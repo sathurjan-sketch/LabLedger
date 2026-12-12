@@ -354,12 +354,12 @@ export function MaintenanceManager({
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-3 border-b border-[#E1E6ED] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-[#172335]">
             Maintenance &amp; Damage
           </h1>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             {isStaff
               ? "Review fault submissions, update Verification Status and Maintenance Status, and restore repaired assets."
               : "Report damaged laboratory instruments and monitor Verification Status and repair progress."}
@@ -423,7 +423,7 @@ export function MaintenanceManager({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-[6px] border border-[#C44747]/30 bg-[#C44747]/10 px-4 py-3 text-sm text-[#C44747]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -433,7 +433,7 @@ export function MaintenanceManager({
       {feedbackMessage ? (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          className="flex items-start gap-2 rounded-[6px] border border-[#16835D]/30 bg-[#16835D]/10 px-4 py-3 text-sm text-[#16835D]"
         >
           <CheckCircle2
             className="mt-0.5 h-4 w-4 shrink-0"
@@ -516,19 +516,19 @@ export function MaintenanceManager({
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/equipment/${report.equipment.id}`}
-                          className="font-mono text-xs font-medium text-blue-700 hover:underline"
+                          className="font-mono text-xs font-medium text-[#356AE6] hover:underline"
                         >
                           {report.equipment.assetCode}
                         </Link>
                         <Link
                           href={`/equipment/${report.equipment.id}`}
-                          className="text-sm font-semibold text-slate-900 hover:text-blue-700 hover:underline"
+                          className="text-sm font-semibold text-[#172335] hover:text-[#356AE6] hover:underline"
                         >
                           {report.equipment.name}
                         </Link>
                         <EquipmentStatusBadge status={report.equipment.status} />
                       </div>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[#64748B]">
                         {report.equipment.categoryName} · Laboratory Location:{" "}
                         {report.equipment.locationName} · Reported{" "}
                         <span className="font-mono">
@@ -542,8 +542,8 @@ export function MaintenanceManager({
                     <DamageStatusBadge status={report.status} />
                   </div>
 
-                  <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-800">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3 text-sm text-[#172335]">
+                    <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                       Fault Description
                     </p>
                     <p className="mt-1 whitespace-pre-wrap">
@@ -552,8 +552,8 @@ export function MaintenanceManager({
                   </div>
 
                   {report.repairNotes ? (
-                    <div className="rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="rounded-[6px] border border-[#E1E6ED] bg-white p-3 text-sm text-[#172335]">
+                      <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                         Staff Repair Notes
                         {report.verifiedBy ? ` · ${report.verifiedBy.name}` : ""}
                         {report.resolvedAt
@@ -625,12 +625,12 @@ export function MaintenanceManager({
                       </div>
 
                       {isVerifying ? (
-                        <div className="space-y-3 rounded-md border bg-slate-50 p-4">
+                        <div className="space-y-3 rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-4">
                           <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1">
                               <label
                                 htmlFor={`verify-status-${report.id}`}
-                                className="text-xs font-medium text-slate-700"
+                                className="text-xs font-medium text-[#172335]"
                               >
                                 Target Maintenance Status
                               </label>
@@ -643,7 +643,7 @@ export function MaintenanceManager({
                                     e.target.value as VerifyTargetStatus
                                   )
                                 }
-                                className="flex h-9 w-full rounded-md border border-input bg-white px-3 text-sm"
+                                className="flex h-9 w-full rounded-[6px] border border-[#E1E6ED] bg-white px-3 text-sm text-[#172335] focus-visible:border-[#356AE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25"
                               >
                                 <option value="DAMAGED">
                                   Damaged (Report: Verified)
@@ -700,7 +700,7 @@ export function MaintenanceManager({
                       ) : null}
 
                       {isResolving ? (
-                        <div className="space-y-3 rounded-md border bg-emerald-50/50 p-4">
+                        <div className="space-y-3 rounded-[6px] border border-[#16835D]/25 bg-[#16835D]/[0.05] p-4">
                           <div className="space-y-1">
                             <label
                               htmlFor={`resolve-notes-${report.id}`}

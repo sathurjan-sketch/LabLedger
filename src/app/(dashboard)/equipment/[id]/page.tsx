@@ -129,25 +129,32 @@ export default async function EquipmentDetailPage({
         </Button>
       </div>
 
-      <section className="space-y-3 print:hidden">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-slate-900 px-2.5 py-1 font-mono text-xs font-semibold text-white">
+      <section className="space-y-2 border-b border-[#E1E6ED] pb-4 print:hidden">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+          Asset Details
+        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-xl font-semibold tracking-tight text-[#172335]">
+            {equipment.name}
+          </h1>
+          <span className="rounded-[4px] bg-[#16263B] px-2 py-0.5 font-mono text-[11px] font-medium text-white">
             {equipment.assetCode}
           </span>
           <EquipmentStatusBadge status={equipment.status} />
           {equipment.isArchived ? (
             <Badge
               variant="secondary"
-              className="inline-flex items-center gap-1"
+              className="inline-flex items-center gap-1 rounded-[4px]"
             >
-              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+              <Archive className="h-3 w-3" aria-hidden="true" />
               <span>Archived</span>
             </Badge>
           ) : null}
         </div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-          {equipment.name}
-        </h1>
+        <p className="text-xs text-[#64748B]">
+          {equipment.category.name} • {equipment.location.name}
+          {locationMeta ? ` (${locationMeta})` : ""}
+        </p>
       </section>
 
       <EquipmentDetailActions
@@ -167,57 +174,57 @@ export default async function EquipmentDetailPage({
           </CardHeader>
           <CardContent className="space-y-6">
             <dl className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+                <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                   <Tag className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Asset ID</span>
                 </dt>
-                <dd className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-semibold text-[#172335]">
                   {equipment.assetCode}
                 </dd>
               </div>
 
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+                <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                   <Hash className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Serial Number</span>
                 </dt>
-                <dd className="mt-1 font-mono text-sm font-medium text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-medium text-[#172335]">
                   {equipment.serialNumber ?? "Not recorded"}
                 </dd>
               </div>
 
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+                <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                   <FolderTree className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Category</span>
+                  <span>Equipment Condition / Status</span>
                 </dt>
-                <dd className="mt-1 text-sm font-medium text-slate-900">
-                  {equipment.category.name}
+                <dd className="mt-1.5">
+                  <EquipmentStatusBadge status={equipment.status} />
                 </dd>
               </div>
 
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+                <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Laboratory Location</span>
                 </dt>
-                <dd className="mt-1 text-sm font-medium text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-medium text-[#172335]">
                   {equipment.location.name}
                 </dd>
                 {locationMeta ? (
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-[#64748B]">
                     {locationMeta}
                   </p>
                 ) : null}
               </div>
 
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+                <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Added On</span>
                 </dt>
-                <dd className="mt-1 font-mono text-sm font-medium text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-medium text-[#172335]">
                   {equipment.createdAt.toLocaleDateString("en-US", {
                     year: "numeric",
                     month: "short",
@@ -226,12 +233,12 @@ export default async function EquipmentDetailPage({
                 </dd>
               </div>
 
-              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-                <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3">
+                <dt className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Last Updated</span>
                 </dt>
-                <dd className="mt-1 font-mono text-sm font-medium text-slate-900">
+                <dd className="mt-1 font-mono text-sm font-medium text-[#172335]">
                   {equipment.updatedAt.toLocaleDateString("en-US", {
                     year: "numeric",
                     month: "short",
@@ -242,10 +249,10 @@ export default async function EquipmentDetailPage({
             </dl>
 
             <div className="space-y-1.5">
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                 Description &amp; Condition Notes
               </h2>
-              <p className="whitespace-pre-wrap rounded-md border bg-slate-50/50 p-3 text-sm text-slate-700">
+              <p className="whitespace-pre-wrap rounded-[6px] border border-[#E1E6ED] bg-[#F8FAFC] p-3 text-sm text-[#172335]">
                 {equipment.description ??
                   "No description or condition notes recorded for this item."}
               </p>

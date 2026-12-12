@@ -62,9 +62,9 @@ export function NeedsAttentionTable({
         </div>
       ) : (
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[880px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-[#E1E6ED] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 <th
                   scope="col"
                   className="min-w-[115px] whitespace-nowrap px-3.5 py-2.5"
@@ -109,7 +109,7 @@ export function NeedsAttentionTable({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/70 bg-white">
+            <tbody className="divide-y divide-[#E1E6ED]/80 bg-white">
               {items.map((item) => {
                 const subMeta = [
                   item.equipment.category?.name ?? null,

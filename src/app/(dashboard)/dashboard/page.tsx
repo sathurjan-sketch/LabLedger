@@ -78,7 +78,7 @@ export default async function DashboardPage() {
             Laboratory Overview
           </h1>
           <p className="mt-0.5 text-xs text-[#64748B]">
-            Engineering Faculty • Main Laboratory Operations • {formattedToday}
+            Engineering Faculty • Main Laboratory • {formattedToday}
           </p>
         </div>
 
@@ -101,13 +101,25 @@ export default async function DashboardPage() {
             {summary.inventory.totalEquipment}
           </p>
           <p className="mt-1 text-xs text-[#64748B]">
-            {summary.inventory.availableEquipment} available (
-            {availabilityPercent}%)
+            {summary.inventory.availableEquipment} available
           </p>
         </div>
 
         <div className="rounded-[8px] border border-[#E1E6ED] bg-white p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)]">
-          <p className="text-xs font-medium text-[#64748B]">On Loan</p>
+          <p className="text-xs font-medium text-[#64748B]">Available</p>
+          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-[#16835D]">
+            {summary.inventory.availableEquipment}
+          </p>
+          <p className="mt-1 text-xs text-[#64748B]">
+            <span className="font-mono font-medium text-[#172335]">
+              {availabilityPercent}%
+            </span>{" "}
+            of active inventory ready
+          </p>
+        </div>
+
+        <div className="rounded-[8px] border border-[#E1E6ED] bg-white p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)]">
+          <p className="text-xs font-medium text-[#64748B]">Equipment Issued</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-[#172335]">
             {summary.inventory.borrowedEquipment}
           </p>
@@ -132,7 +144,7 @@ export default async function DashboardPage() {
               hasOverdue ? "text-[#C44747]" : "text-[#64748B]"
             )}
           >
-            Overdue Returns
+            Maintenance &amp; Overdue
           </p>
           <p
             className={cn(
@@ -140,7 +152,8 @@ export default async function DashboardPage() {
               hasOverdue ? "text-[#C44747]" : "text-[#172335]"
             )}
           >
-            {summary.metrics.overdueLoans}
+            {summary.metrics.overdueLoans +
+              summary.inventory.damagedOrMaintenanceEquipment}
           </p>
           <p
             className={cn(
@@ -148,20 +161,14 @@ export default async function DashboardPage() {
               hasOverdue ? "text-[#C44747]" : "text-[#64748B]"
             )}
           >
-            {hasOverdue
-              ? "Past expected return date"
-              : "All active loans within due window"}
-          </p>
-        </div>
-
-        <div className="rounded-[8px] border border-[#E1E6ED] bg-white p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)]">
-          <p className="text-xs font-medium text-[#64748B]">Maintenance</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-[#172335]">
-            {summary.inventory.damagedOrMaintenanceEquipment}
-          </p>
-          <p className="mt-1 text-xs text-[#64748B]">
-            {summary.metrics.openDamageReports} open requests ·{" "}
-            {summary.metrics.pendingVerificationReports} awaiting verification
+            <span className="font-mono font-medium">
+              {summary.metrics.overdueLoans}
+            </span>{" "}
+            overdue •{" "}
+            <span className="font-mono font-medium">
+              {summary.inventory.damagedOrMaintenanceEquipment}
+            </span>{" "}
+            maintenance
           </p>
         </div>
       </section>

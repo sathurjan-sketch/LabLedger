@@ -453,7 +453,7 @@ export function TaxonomyManager({
       <div
         role="tablist"
         aria-label="Taxonomy sections"
-        className="inline-flex rounded-lg border bg-white p-1"
+        className="inline-flex rounded-[6px] border border-[#E1E6ED] bg-white p-1"
       >
         <button
           type="button"
@@ -464,13 +464,13 @@ export function TaxonomyManager({
             setConfirmDeleteId(null);
             clearFeedback();
           }}
-          className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`inline-flex items-center gap-2 rounded-[4px] px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25 ${
             activeTab === "categories"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-[#356AE6] text-white"
+              : "text-[#64748B] hover:text-[#172335]"
           }`}
         >
-          <FolderTree className="h-4 w-4" aria-hidden="true" />
+          <FolderTree className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Categories ({categories.length})</span>
         </button>
 
@@ -483,13 +483,13 @@ export function TaxonomyManager({
             setConfirmDeleteId(null);
             clearFeedback();
           }}
-          className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`inline-flex items-center gap-2 rounded-[4px] px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25 ${
             activeTab === "locations"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-[#356AE6] text-white"
+              : "text-[#64748B] hover:text-[#172335]"
           }`}
         >
-          <MapPin className="h-4 w-4" aria-hidden="true" />
+          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Lab Locations ({locations.length})</span>
         </button>
       </div>
@@ -497,7 +497,7 @@ export function TaxonomyManager({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="flex items-start gap-2 rounded-[6px] border border-[#C44747]/30 bg-[#C44747]/10 px-4 py-3 text-sm text-[#C44747]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -507,7 +507,7 @@ export function TaxonomyManager({
       {statusMessage ? (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          className="flex items-start gap-2 rounded-[6px] border border-[#16835D]/30 bg-[#16835D]/10 px-4 py-3 text-sm text-[#16835D]"
         >
           <CheckCircle2
             className="mt-0.5 h-4 w-4 shrink-0"
@@ -612,7 +612,7 @@ export function TaxonomyManager({
                   description="Add your first equipment category above so lab assistants can classify inventory items."
                 />
               ) : (
-                <ul className="divide-y">
+                <ul className="divide-y divide-[#E1E6ED]/80">
                   {categories.map((category) => (
                     <li key={category.id} className="py-3 first:pt-0 last:pb-0">
                       {editingCategoryId === category.id ? (
@@ -837,7 +837,7 @@ export function TaxonomyManager({
                   description="Add rooms, benches, or storage cabinets above so equipment can be tracked by physical location."
                 />
               ) : (
-                <ul className="divide-y">
+                <ul className="divide-y divide-[#E1E6ED]/80">
                   {locations.map((location) => (
                     <li key={location.id} className="py-3 first:pt-0 last:pb-0">
                       {editingLocationId === location.id ? (

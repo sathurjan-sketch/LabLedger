@@ -35,11 +35,11 @@ export default async function AdminUsersPage() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-5">
-      <div className="border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+      <div className="border-b border-[#E1E6ED] pb-4">
+        <h1 className="text-xl font-semibold tracking-tight text-[#172335]">
           Users &amp; Access Control
         </h1>
-        <p className="mt-0.5 text-xs text-slate-600">
+        <p className="mt-0.5 text-xs text-[#64748B]">
           Assign roles and manage account activation across students, lab
           assistants, and administrators.
         </p>
