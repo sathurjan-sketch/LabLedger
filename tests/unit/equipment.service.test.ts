@@ -262,7 +262,10 @@ describe("Equipment service (F-03, BR-02, BR-08, BR-09)", () => {
         categoryId: CATEGORY_1.id,
         locationId: LOCATION_1.id,
       },
-      include: { category: true, location: true },
+      include: {
+        category: { select: { id: true, name: true, description: true } },
+        location: { select: { id: true, name: true, building: true, room: true } },
+      },
       orderBy: { createdAt: "desc" },
       skip: 10,
       take: 10,

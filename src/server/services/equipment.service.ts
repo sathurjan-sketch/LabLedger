@@ -12,10 +12,38 @@ import {
   type AuditDbClient,
 } from "@/server/services/audit.service";
 
+export type EquipmentCategorySummary = Pick<
+  Category,
+  "id" | "name" | "description"
+>;
+
+export type EquipmentLocationSummary = Pick<
+  Location,
+  "id" | "name" | "building" | "room"
+>;
+
 export type EquipmentWithRelations = Equipment & {
-  category: Category;
-  location: Location;
+  category: EquipmentCategorySummary;
+  location: EquipmentLocationSummary;
 };
+
+const EQUIPMENT_RELATION_INCLUDE = {
+  category: {
+    select: {
+      id: true,
+      name: true,
+      description: true,
+    },
+  },
+  location: {
+    select: {
+      id: true,
+      name: true,
+      building: true,
+      room: true,
+    },
+  },
+} as const;
 
 export interface ListEquipmentResult {
   items: EquipmentWithRelations[];
@@ -119,7 +147,7 @@ export async function listEquipment(
   const [items, total] = await Promise.all([
     client.equipment.findMany({
       where,
-      include: { category: true, location: true },
+      include: EQUIPMENT_RELATION_INCLUDE,
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,

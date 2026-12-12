@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@clerk/nextjs/server";
 import {
   CheckCircle2,
   ChevronRight,
@@ -20,7 +22,23 @@ const TOP_NAV_LINKS = [
   { label: "Audit Trails", href: "#audit-trails" },
 ] as const;
 
-export default function MarketingPage() {
+export const dynamic = "force-dynamic";
+
+export default async function MarketingPage() {
+  let isSignedIn = false;
+  if (process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+    try {
+      const { userId } = await auth();
+      isSignedIn = Boolean(userId);
+    } catch {
+      isSignedIn = false;
+    }
+  }
+
+  if (isSignedIn) {
+    redirect("/dashboard");
+  }
+
   return (
     <div
       className="relative min-h-screen overflow-x-clip text-slate-900"

@@ -1,3 +1,4 @@
+import { revalidateTag, unstable_cache } from "next/cache";
 import type { Category, Location, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
@@ -67,13 +68,50 @@ function getPrismaErrorCode(error: unknown): string | null {
   return typeof candidate.code === "string" ? candidate.code : null;
 }
 
+const TAXONOMY_CACHE_TAG = "taxonomy";
+
+const getCachedCategories = unstable_cache(
+  async (): Promise<Category[]> =>
+    db.category.findMany({
+      orderBy: { name: "asc" },
+    }),
+  ["taxonomy-categories"],
+  { revalidate: 60, tags: [TAXONOMY_CACHE_TAG] }
+);
+
+const getCachedLocations = unstable_cache(
+  async (): Promise<Location[]> =>
+    db.location.findMany({
+      orderBy: { name: "asc" },
+    }),
+  ["taxonomy-locations"],
+  { revalidate: 60, tags: [TAXONOMY_CACHE_TAG] }
+);
+
+function invalidateTaxonomyCache(): void {
+  try {
+    revalidateTag(TAXONOMY_CACHE_TAG);
+  } catch {
+    // Ignore outside Next.js request/static cache context (e.g. Vitest or CLI scripts)
+  }
+}
+
 export async function listCategories(
   options: Pick<TaxonomyServiceOptions, "client"> = {}
 ): Promise<Category[]> {
-  const client: TaxonomyDbClient = options.client ?? db;
-  return client.category.findMany({
-    orderBy: { name: "asc" },
-  });
+  if (options.client) {
+    return options.client.category.findMany({
+      orderBy: { name: "asc" },
+    });
+  }
+
+  try {
+    return await getCachedCategories();
+  } catch {
+    return db.category.findMany({
+      orderBy: { name: "asc" },
+    });
+  }
 }
 
 export async function createCategory(
@@ -86,7 +124,7 @@ export async function createCategory(
   const normalizedDescription = input.description?.trim() || null;
 
   try {
-    return await client.$transaction(async (tx) => {
+    const created = await client.$transaction(async (tx) => {
       const duplicate = await tx.category.findFirst({
         where: { name: { equals: trimmedName, mode: "insensitive" } },
       });
@@ -94,7 +132,7 @@ export async function createCategory(
         throw new ConflictError("A category with this name already exists.");
       }
 
-      const created = await tx.category.create({
+      const createdRow = await tx.category.create({
         data: {
           name: trimmedName,
           description: normalizedDescription,
@@ -105,15 +143,17 @@ export async function createCategory(
         actorId,
         action: "CREATE_CATEGORY",
         entityType: "Category",
-        entityId: created.id,
+        entityId: createdRow.id,
         metadata: {
-          name: created.name,
-          description: created.description,
+          name: createdRow.name,
+          description: createdRow.description,
         },
       });
 
-      return created;
+      return createdRow;
     });
+    invalidateTaxonomyCache();
+    return created;
   } catch (error: unknown) {
     if (getPrismaErrorCode(error) === "P2002") {
       throw new ConflictError("A category with this name already exists.");
@@ -133,7 +173,7 @@ export async function updateCategory(
     input.name !== undefined ? input.name.trim() : undefined;
 
   try {
-    return await client.$transaction(async (tx) => {
+    const updatedCategory = await client.$transaction(async (tx) => {
       const existing = await tx.category.findUnique({ where: { id } });
       if (!existing) {
         throw new NotFoundError("Category not found.");
@@ -178,6 +218,8 @@ export async function updateCategory(
 
       return updated;
     });
+    invalidateTaxonomyCache();
+    return updatedCategory;
   } catch (error: unknown) {
     if (getPrismaErrorCode(error) === "P2002") {
       throw new ConflictError("A category with this name already exists.");
@@ -199,7 +241,7 @@ export async function deleteCategory(
     options.countEquipmentByCategory ?? defaultCountEquipmentByCategory;
 
   try {
-    return await client.$transaction(async (tx) => {
+    const deletedCategory = await client.$transaction(async (tx) => {
       const existing = await tx.category.findUnique({ where: { id } });
       if (!existing) {
         throw new NotFoundError("Category not found.");
@@ -226,6 +268,8 @@ export async function deleteCategory(
 
       return deleted;
     });
+    invalidateTaxonomyCache();
+    return deletedCategory;
   } catch (error: unknown) {
     if (getPrismaErrorCode(error) === "P2003") {
       throw new ConflictError(
@@ -239,10 +283,19 @@ export async function deleteCategory(
 export async function listLocations(
   options: Pick<TaxonomyServiceOptions, "client"> = {}
 ): Promise<Location[]> {
-  const client: TaxonomyDbClient = options.client ?? db;
-  return client.location.findMany({
-    orderBy: { name: "asc" },
-  });
+  if (options.client) {
+    return options.client.location.findMany({
+      orderBy: { name: "asc" },
+    });
+  }
+
+  try {
+    return await getCachedLocations();
+  } catch {
+    return db.location.findMany({
+      orderBy: { name: "asc" },
+    });
+  }
 }
 
 export async function createLocation(
@@ -256,7 +309,7 @@ export async function createLocation(
   const normalizedRoom = input.room?.trim() || null;
 
   try {
-    return await client.$transaction(async (tx) => {
+    const createdLocation = await client.$transaction(async (tx) => {
       const duplicate = await tx.location.findFirst({
         where: { name: { equals: trimmedName, mode: "insensitive" } },
       });
@@ -286,6 +339,8 @@ export async function createLocation(
 
       return created;
     });
+    invalidateTaxonomyCache();
+    return createdLocation;
   } catch (error: unknown) {
     if (getPrismaErrorCode(error) === "P2002") {
       throw new ConflictError("A location with this name already exists.");
@@ -305,7 +360,7 @@ export async function updateLocation(
     input.name !== undefined ? input.name.trim() : undefined;
 
   try {
-    return await client.$transaction(async (tx) => {
+    const updatedLocation = await client.$transaction(async (tx) => {
       const existing = await tx.location.findUnique({ where: { id } });
       if (!existing) {
         throw new NotFoundError("Location not found.");
@@ -351,6 +406,8 @@ export async function updateLocation(
 
       return updated;
     });
+    invalidateTaxonomyCache();
+    return updatedLocation;
   } catch (error: unknown) {
     if (getPrismaErrorCode(error) === "P2002") {
       throw new ConflictError("A location with this name already exists.");
@@ -372,7 +429,7 @@ export async function deleteLocation(
     options.countEquipmentByLocation ?? defaultCountEquipmentByLocation;
 
   try {
-    return await client.$transaction(async (tx) => {
+    const deletedLocation = await client.$transaction(async (tx) => {
       const existing = await tx.location.findUnique({ where: { id } });
       if (!existing) {
         throw new NotFoundError("Location not found.");
@@ -399,6 +456,8 @@ export async function deleteLocation(
 
       return deleted;
     });
+    invalidateTaxonomyCache();
+    return deletedLocation;
   } catch (error: unknown) {
     if (getPrismaErrorCode(error) === "P2003") {
       throw new ConflictError(

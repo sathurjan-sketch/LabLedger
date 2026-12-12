@@ -19,7 +19,13 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen font-sans">
         {hasClerkKey ? (
-          <ClerkProvider afterSignOutUrl="/">{children}</ClerkProvider>
+          <ClerkProvider
+            signInFallbackRedirectUrl="/dashboard"
+            signUpFallbackRedirectUrl="/dashboard"
+            afterSignOutUrl="/"
+          >
+            {children}
+          </ClerkProvider>
         ) : (
           children
         )}

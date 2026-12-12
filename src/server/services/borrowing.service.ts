@@ -33,11 +33,22 @@ export interface UserSummary {
   role: Role;
 }
 
+export type BorrowEquipmentSummary = Pick<
+  Equipment,
+  | "id"
+  | "assetCode"
+  | "name"
+  | "status"
+  | "isArchived"
+  | "categoryId"
+  | "locationId"
+> & {
+  category: Pick<Category, "id" | "name">;
+  location: Pick<Location, "id" | "name" | "building" | "room">;
+};
+
 export type BorrowRequestWithRelations = BorrowRequest & {
-  equipment: Equipment & {
-    category: Category;
-    location: Location;
-  };
+  equipment: BorrowEquipmentSummary;
   student: UserSummary;
   approvedBy: UserSummary | null;
   issuedBy: UserSummary | null;
@@ -91,9 +102,28 @@ const USER_SUMMARY_SELECT = {
 
 const BORROW_INCLUDE = {
   equipment: {
-    include: {
-      category: true,
-      location: true,
+    select: {
+      id: true,
+      assetCode: true,
+      name: true,
+      status: true,
+      isArchived: true,
+      categoryId: true,
+      locationId: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      location: {
+        select: {
+          id: true,
+          name: true,
+          building: true,
+          room: true,
+        },
+      },
     },
   },
   student: { select: USER_SUMMARY_SELECT },

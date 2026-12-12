@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
-import type { User } from "@prisma/client";
+import type { Role, User } from "@prisma/client";
 import { LogOut, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "@/components/features/layout/BrandLogo";
 import { Navbar } from "@/components/features/layout/Navbar";
@@ -68,25 +69,38 @@ function DeactivatedAccountView() {
   );
 }
 
+interface SidebarCountRow {
+  borrowings: bigint;
+  maintenance: bigint;
+}
+
+const getCachedSidebarCounts = unstable_cache(
+  async (userId: string, role: Role): Promise<SidebarCounts> => {
+    const isStudent = role === "STUDENT";
+    const rows = isStudent
+      ? await db.$queryRaw<SidebarCountRow[]>`
+          SELECT
+            (SELECT COUNT(*) FROM "BorrowRequest" WHERE "studentId" = ${userId} AND "status" IN ('PENDING', 'ISSUED')) AS borrowings,
+            (SELECT COUNT(*) FROM "DamageReport" WHERE "reportedById" = ${userId} AND "status" IN ('PENDING_VERIFICATION', 'VERIFIED', 'IN_REPAIR')) AS maintenance
+        `
+      : await db.$queryRaw<SidebarCountRow[]>`
+          SELECT
+            (SELECT COUNT(*) FROM "BorrowRequest" WHERE "status" = 'PENDING') AS borrowings,
+            (SELECT COUNT(*) FROM "DamageReport" WHERE "status" IN ('PENDING_VERIFICATION', 'VERIFIED', 'IN_REPAIR')) AS maintenance
+        `;
+    const row = rows[0];
+    return {
+      borrowings: row ? Number(row.borrowings) : 0,
+      maintenance: row ? Number(row.maintenance) : 0,
+    };
+  },
+  ["sidebar-counts"],
+  { revalidate: 15 }
+);
+
 async function getSidebarCounts(user: User): Promise<SidebarCounts> {
   try {
-    const isStudent = user.role === "STUDENT";
-    const [borrowings, maintenance] = await Promise.all([
-      db.borrowRequest.count({
-        where: isStudent
-          ? { studentId: user.id, status: { in: ["PENDING", "ISSUED"] } }
-          : { status: "PENDING" },
-      }),
-      db.damageReport.count({
-        where: isStudent
-          ? {
-              reportedById: user.id,
-              status: { in: ["PENDING_VERIFICATION", "VERIFIED", "IN_REPAIR"] },
-            }
-          : { status: { in: ["PENDING_VERIFICATION", "VERIFIED", "IN_REPAIR"] } },
-      }),
-    ]);
-    return { borrowings, maintenance };
+    return await getCachedSidebarCounts(user.id, user.role);
   } catch {
     return {};
   }
