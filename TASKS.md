@@ -354,14 +354,14 @@ Stop and wait for my next instruction.
 
 ## Phase 3: Polish and Release
 
-- [ ] **T-041: Playwright E2E suite for core user flows**
+- [x] **T-041: Playwright E2E suite for core user flows**
   - **Goal:** Write and run Playwright e2e tests covering the critical LabLedger flows.
   - **Files:** `tests/e2e/inventory-qr.spec.ts`, `tests/e2e/borrowing-flow.spec.ts`, `tests/e2e/maintenance-flow.spec.ts`
   - **Requirements:** Test (1) equipment creation + QR view/print, (2) student borrow request → assistant approve → issue → return, and (3) student damage report → assistant verify → resolve.
   - **Acceptance criteria:** `npm run test:e2e` passes all core flow specs.
   - **Tests:** `npm run test:e2e`.
 
-- [ ] **T-042: Security & RBAC review**
+- [x] **T-042: Security & RBAC review**
   - **Goal:** Audit every API route and server component for authentication, role checks, active-account checks, and Zod validation.
   - **Files:** `src/app/api/**/route.ts`, `src/lib/auth.ts`
   - **Requirements:** Verify every non-public route calls `requireUser()` or `requireRole()`, validates inputs with `safeParse`, never trusts client role/user IDs, and never leaks secrets or raw Prisma errors.
@@ -428,6 +428,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-038 | Done | Created RFC 4180 + formula-injection-safe `src/lib/csv.ts` (`escapeCsvCell`, `toCsvString`) and `src/server/services/report.service.ts` (`generateInventoryCsv`, `generateBorrowingsCsv` with computed `Overdue` flag), plus 5 unit tests in `tests/unit/csv-report.test.ts`. |
 | 2026-12-12 | T-039 | Done | Added `GET /api/reports/inventory` and `GET /api/reports/borrowings` (`LAB_ASSISTANT`+, `text/csv` attachment headers), added staff-only Export CSV buttons on `EquipmentCatalog` and `BorrowingManager`, and added 3 integration tests in `tests/integration/reports.route.test.ts`. |
 | 2026-12-12 | T-040 | Done | Added paginated, filterable `listAuditLogs` to `src/server/services/audit.service.ts` (preserving append-only/read-only immutability), added `GET /api/audit-logs` (`ADMIN`-only), built `AuditLogViewer` and `/admin/audit-logs`, and added unit/integration tests. `test` (201/201), `lint`, and `build` passed. |
+| 2026-12-12 | T-041 | Done | Added Playwright E2E specs (`tests/e2e/inventory-qr.spec.ts`, `tests/e2e/borrowing-flow.spec.ts`, `tests/e2e/maintenance-flow.spec.ts`), stateful multi-role core-flow integration suite (`tests/integration/core-flows.test.ts`), and App Router `not-found.tsx`, `(dashboard)/error.tsx`, and `(dashboard)/loading.tsx` boundaries. `test:e2e` (12/12) passed. |
+| 2026-12-12 | T-042 | Done | Audited all 25 API routes, all 10 dashboard pages, `src/lib/auth.ts`, `src/middleware.ts`, and client components (zero unprotected mutating routes, zero `any` types, zero client-exposed secrets) and codified automated regression checks in `tests/integration/security-rbac.test.ts`. `test` (208/208), `lint`, `build`, and `test:e2e` (12/12) passed. |
 
 ## Known Issues / Blockers
 
