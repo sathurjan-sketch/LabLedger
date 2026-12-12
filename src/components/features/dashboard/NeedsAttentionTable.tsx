@@ -25,21 +25,21 @@ export function NeedsAttentionTable({
   return (
     <section
       aria-labelledby="needs-attention-heading"
-      className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white"
+      className="w-full overflow-hidden rounded-[8px] border border-[#E1E6ED] bg-white shadow-[0_1px_2px_rgba(22,38,59,0.03)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E1E6ED] px-4 py-3">
         <div className="flex items-center gap-2">
           <h2
             id="needs-attention-heading"
-            className="text-sm font-semibold text-slate-900"
+            className="text-sm font-semibold text-[#172335]"
           >
             Needs Attention
           </h2>
-          <span className="inline-flex min-w-[22px] items-center justify-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-700">
+          <span className="inline-flex min-w-[22px] items-center justify-center rounded-[4px] border border-[#E1E6ED] bg-[#F3F5F8] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#172335]">
             {items.length}
           </span>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#64748B]">
           {isStaff
             ? "Overdue returns, pending borrow requests, and damage reports awaiting verification"
             : "Your overdue returns, pending loan requests, and unverified fault reports"}
@@ -128,7 +128,7 @@ export function NeedsAttentionTable({
                     <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
                       <Link
                         href={`/equipment/${item.equipment.id}`}
-                        className="font-mono text-xs font-medium text-blue-700 hover:underline"
+                        className="font-mono text-xs font-medium text-[#356AE6] hover:underline"
                       >
                         {item.equipment.assetCode}
                       </Link>
@@ -137,7 +137,7 @@ export function NeedsAttentionTable({
                     <td className="px-3.5 py-2.5 align-middle">
                       <Link
                         href={`/equipment/${item.equipment.id}`}
-                        className="block font-medium text-slate-900 hover:text-blue-700 hover:underline"
+                        className="block font-medium text-[#172335] hover:text-[#356AE6] hover:underline"
                       >
                         {item.equipment.name}
                       </Link>
@@ -170,8 +170,8 @@ export function NeedsAttentionTable({
                         className={cn(
                           "font-mono text-xs tabular-nums",
                           isOverdueRow
-                            ? "font-medium text-red-700"
-                            : "text-slate-700"
+                            ? "font-medium text-[#C44747]"
+                            : "text-[#172335]"
                         )}
                       >
                         {formatCompactDate(item.date)}
@@ -196,7 +196,7 @@ export function NeedsAttentionTable({
                     <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle">
                       <Link
                         href={item.actionHref}
-                        className="inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-slate-50 hover:text-blue-700"
+                        className="inline-flex h-7 items-center rounded-[6px] border border-[#E1E6ED] bg-white px-2.5 text-xs font-medium text-[#172335] transition-colors hover:border-[#356AE6] hover:bg-[#F3F5F8] hover:text-[#356AE6]"
                       >
                         {item.actionLabel}
                       </Link>

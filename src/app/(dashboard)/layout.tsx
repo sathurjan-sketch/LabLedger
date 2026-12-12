@@ -30,14 +30,14 @@ function DeactivatedAccountView() {
   const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 p-4">
-      <BrandLogo size="lg" />
+    <main className="ll-tech-grid flex min-h-screen flex-col items-center justify-center gap-6 bg-[#F3F5F8] p-4">
+      <BrandLogo size="lg" variant="light" />
       <Card className="w-full max-w-md bg-white" role="alert">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+          <div className="mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#C44747]/25 bg-[#C44747]/10 text-[#C44747]">
+            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
           </div>
-          <CardTitle className="text-xl">Account Deactivated</CardTitle>
+          <CardTitle className="text-lg">Account Deactivated</CardTitle>
           <CardDescription>
             Your LabLedger account has been deactivated and cannot access
             protected laboratory resources.
@@ -134,17 +134,17 @@ export default async function DashboardLayout({
   const counts = await getSidebarCounts(user);
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen bg-[#F3F5F8] text-[#172335]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:outline-none focus:ring-2 focus:ring-ring"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-[#16263B] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:outline-none focus:ring-2 focus:ring-[#356AE6]"
       >
         Skip to main content
       </a>
-      <Sidebar role={user.role} counts={counts} />
+      <Sidebar role={user.role} userName={user.name} counts={counts} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Navbar userName={user.name} role={user.role} counts={counts} />
-        <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-6">
+        <main id="main-content" className="flex-1 p-4 sm:p-6">
           {children}
         </main>
       </div>

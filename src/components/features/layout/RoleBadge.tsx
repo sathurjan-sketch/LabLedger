@@ -12,17 +12,20 @@ interface RoleMeta {
 const ROLE_META: Readonly<Record<Role, RoleMeta>> = {
   STUDENT: {
     label: "Student",
-    className: "border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100",
+    className:
+      "border-[#E1E6ED] bg-[#F3F5F8] text-[#172335] hover:bg-[#F3F5F8]",
     Icon: GraduationCap,
   },
   LAB_ASSISTANT: {
     label: "Lab Assistant",
-    className: "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-50",
+    className:
+      "border-[#356AE6]/25 bg-[#356AE6]/10 text-[#356AE6] hover:bg-[#356AE6]/10",
     Icon: Wrench,
   },
   ADMIN: {
     label: "Admin",
-    className: "border-slate-300 bg-slate-900 text-white hover:bg-slate-900",
+    className:
+      "border-[#16263B] bg-[#16263B] text-white hover:bg-[#16263B]",
     Icon: ShieldCheck,
   },
 };
@@ -39,7 +42,7 @@ export function RoleBadge({ role, className }: RoleBadgeProps) {
     <Badge
       variant="outline"
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 text-[11px] font-medium",
         roleClassName,
         className
       )}

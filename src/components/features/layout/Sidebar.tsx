@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { UserButton } from "@clerk/nextjs";
 import type { Role } from "@prisma/client";
 import {
   ArrowLeftRight,
@@ -64,6 +65,27 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Settings", href: "/profile", icon: Settings },
 ];
 
+const hasClerkPublishableKey = Boolean(
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+);
+
+const ROLE_LABELS: Readonly<Record<Role, string>> = {
+  STUDENT: "Student",
+  LAB_ASSISTANT: "Lab Assistant",
+  ADMIN: "Administrator",
+};
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    return "U";
+  }
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export function isNavItemActive(pathname: string, href: string): boolean {
   if (href === "/dashboard") {
     return pathname === "/dashboard";
@@ -98,7 +120,7 @@ export function SidebarNavList({
       className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4"
     >
       <div className="space-y-0.5">
-        <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <p className="px-2.5 pb-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400">
           Workspace
         </p>
         {workspaceItems.map((item) => {
@@ -113,17 +135,17 @@ export function SidebarNavList({
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center justify-between gap-2 rounded-r-md border-l-2 px-2.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700",
+                "flex items-center justify-between gap-2 rounded-r-[6px] border-l-2 px-2.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/50",
                 active
-                  ? "border-blue-700 bg-slate-100 font-medium text-blue-700"
-                  : "border-transparent font-normal text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  ? "border-[#356AE6] bg-[#243B59] font-medium text-white"
+                  : "border-transparent font-normal text-slate-300 hover:bg-[#1E324D] hover:text-white"
               )}
             >
               <span className="flex min-w-0 items-center gap-2.5">
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0 stroke-[1.75]",
-                    active ? "text-blue-700" : "text-slate-400"
+                    active ? "text-[#7AA4FF]" : "text-slate-400"
                   )}
                   aria-hidden="true"
                 />
@@ -132,10 +154,10 @@ export function SidebarNavList({
               {typeof count === "number" && count > 0 ? (
                 <span
                   className={cn(
-                    "inline-flex min-w-[20px] items-center justify-center rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums",
+                    "inline-flex min-w-[20px] items-center justify-center rounded-[4px] border px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums",
                     active
-                      ? "border-blue-200 bg-white text-blue-700"
-                      : "border-slate-200 bg-slate-50 text-slate-600"
+                      ? "border-[#356AE6]/50 bg-[#356AE6]/25 text-white"
+                      : "border-[#2B4363] bg-[#1E324D] text-slate-200"
                   )}
                 >
                   {count}
@@ -147,7 +169,7 @@ export function SidebarNavList({
       </div>
 
       <div className="space-y-0.5">
-        <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <p className="px-2.5 pb-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400">
           Administration
         </p>
         {administrationItems.map((item) => {
@@ -161,16 +183,16 @@ export function SidebarNavList({
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2.5 rounded-r-md border-l-2 px-2.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700",
+                "flex items-center gap-2.5 rounded-r-[6px] border-l-2 px-2.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/50",
                 active
-                  ? "border-blue-700 bg-slate-100 font-medium text-blue-700"
-                  : "border-transparent font-normal text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  ? "border-[#356AE6] bg-[#243B59] font-medium text-white"
+                  : "border-transparent font-normal text-slate-300 hover:bg-[#1E324D] hover:text-white"
               )}
             >
               <Icon
                 className={cn(
                   "h-4 w-4 shrink-0 stroke-[1.75]",
-                  active ? "text-blue-700" : "text-slate-400"
+                  active ? "text-[#7AA4FF]" : "text-slate-400"
                 )}
                 aria-hidden="true"
               />
@@ -185,22 +207,48 @@ export function SidebarNavList({
 
 export interface SidebarProps {
   role: Role;
+  userName?: string;
   counts?: SidebarCounts;
 }
 
-export function Sidebar({ role, counts }: SidebarProps) {
+export function Sidebar({ role, userName, counts }: SidebarProps) {
   return (
-    <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col print:hidden">
-      <div className="flex h-14 items-center border-b border-slate-200 px-4">
+    <aside className="hidden w-60 shrink-0 border-r border-[#22354F] bg-[#16263B] text-slate-200 lg:flex lg:flex-col print:hidden">
+      <div className="flex h-14 items-center border-b border-[#22354F] px-4">
         <Link
           href="/dashboard"
-          className="rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700"
+          className="rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/50"
         >
-          <BrandLogo size="md" />
+          <BrandLogo size="md" variant="dark" />
         </Link>
       </div>
 
       <SidebarNavList role={role} counts={counts} />
+
+      {userName ? (
+        <div className="border-t border-[#22354F] px-3 py-3">
+          <div className="flex items-center gap-2.5 rounded-[6px] bg-[#1E324D]/70 px-2.5 py-2">
+            {hasClerkPublishableKey ? (
+              <UserButton />
+            ) : (
+              <span
+                aria-label={userName}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#243B59] font-mono text-[11px] font-semibold text-white"
+              >
+                {getInitials(userName)}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-white">
+                {userName}
+              </p>
+              <p className="truncate font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                {ROLE_LABELS[role]}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </aside>
   );
 }

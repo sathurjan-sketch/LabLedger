@@ -13,24 +13,24 @@ export function RecentlyAddedAssetsCard({
   return (
     <section
       aria-labelledby="recently-added-assets-heading"
-      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+      className="overflow-hidden rounded-[8px] border border-[#E1E6ED] bg-white shadow-[0_1px_2px_rgba(22,38,59,0.03)]"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E1E6ED] bg-[#F3F5F8]/60 px-4 py-3">
         <div className="flex items-center gap-2">
           <Package
-            className="h-4 w-4 stroke-[1.75] text-slate-500"
+            className="h-4 w-4 stroke-[1.75] text-[#64748B]"
             aria-hidden="true"
           />
           <h2
             id="recently-added-assets-heading"
-            className="text-sm font-semibold text-slate-900"
+            className="text-sm font-semibold text-[#172335]"
           >
             Recently Added Assets
           </h2>
         </div>
         <Link
           href="/equipment"
-          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#356AE6] hover:underline"
         >
           <span>Browse All</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -72,15 +72,15 @@ export function RecentlyAddedAssetsCard({
                   <td className="whitespace-nowrap px-4 py-2.5">
                     <Link
                       href={`/equipment/${asset.id}`}
-                      className="font-mono font-medium text-blue-700 hover:underline"
+                      className="font-mono font-medium text-[#356AE6] hover:underline"
                     >
                       {asset.assetCode}
                     </Link>
                   </td>
-                  <td className="px-3 py-2.5 font-medium text-slate-900">
+                  <td className="px-3 py-2.5 font-medium text-[#172335]">
                     <Link
                       href={`/equipment/${asset.id}`}
-                      className="hover:text-blue-700 hover:underline"
+                      className="hover:text-[#356AE6] hover:underline"
                     >
                       {asset.name}
                     </Link>

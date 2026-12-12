@@ -12,23 +12,26 @@ interface StatusMeta {
 const DAMAGE_STATUS_META: Record<DamageStatus, StatusMeta> = {
   PENDING_VERIFICATION: {
     label: "Pending Verification",
-    className: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50",
+    className:
+      "border-[#C18A27]/30 bg-[#C18A27]/[0.12] text-[#9A6B16] hover:bg-[#C18A27]/[0.12]",
     Icon: Clock,
   },
   VERIFIED: {
     label: "Verified",
-    className: "border-red-200 bg-red-50 text-red-800 hover:bg-red-50",
+    className:
+      "border-[#C44747]/25 bg-[#C44747]/10 text-[#C44747] hover:bg-[#C44747]/10",
     Icon: AlertTriangle,
   },
   IN_REPAIR: {
     label: "In Repair",
-    className: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50",
+    className:
+      "border-[#C18A27]/30 bg-[#C18A27]/[0.12] text-[#9A6B16] hover:bg-[#C18A27]/[0.12]",
     Icon: Wrench,
   },
   RESOLVED: {
     label: "Resolved",
     className:
-      "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-50",
+      "border-[#16835D]/25 bg-[#16835D]/10 text-[#16835D] hover:bg-[#16835D]/10",
     Icon: CheckCircle2,
   },
 };
@@ -48,7 +51,7 @@ export function DamageStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 text-[11px] font-medium",
         toneClassName,
         className
       )}

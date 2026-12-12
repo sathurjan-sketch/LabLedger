@@ -2,14 +2,15 @@ import { cn } from "@/lib/utils";
 
 export interface BrandLogoProps {
   size?: "sm" | "md" | "lg";
+  variant?: "light" | "dark";
   showWordmark?: boolean;
   className?: string;
 }
 
 const ICON_BOX_SIZE: Record<"sm" | "md" | "lg", string> = {
-  sm: "h-6 w-6 rounded",
-  md: "h-7 w-7 rounded-md",
-  lg: "h-8 w-8 rounded-md",
+  sm: "h-6 w-6 rounded-[6px]",
+  md: "h-7 w-7 rounded-[6px]",
+  lg: "h-8 w-8 rounded-[6px]",
 };
 
 const SVG_SIZE: Record<"sm" | "md" | "lg", string> = {
@@ -20,20 +21,26 @@ const SVG_SIZE: Record<"sm" | "md" | "lg", string> = {
 
 const WORDMARK_SIZE: Record<"sm" | "md" | "lg", string> = {
   sm: "text-sm",
-  md: "text-base",
-  lg: "text-lg",
+  md: "text-[15px]",
+  lg: "text-base",
 };
 
 export function BrandLogo({
   size = "md",
+  variant = "light",
   showWordmark = true,
   className,
 }: BrandLogoProps) {
+  const isDark = variant === "dark";
+
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
       <span
         className={cn(
-          "inline-flex shrink-0 items-center justify-center bg-blue-700 text-white",
+          "inline-flex shrink-0 items-center justify-center text-white",
+          isDark
+            ? "bg-[#356AE6] ring-1 ring-white/15"
+            : "bg-[#16263B]",
           ICON_BOX_SIZE[size]
         )}
         aria-hidden="true"
@@ -47,32 +54,40 @@ export function BrandLogo({
           <path
             d="M12 2.75L20 7.35V16.65L12 21.25L4 16.65V7.35L12 2.75Z"
             stroke="currentColor"
-            strokeWidth="1.9"
+            strokeWidth="1.85"
             strokeLinejoin="round"
           />
           <path
             d="M4.2 7.5L12 12L19.8 7.5"
             stroke="currentColor"
-            strokeWidth="1.9"
+            strokeWidth="1.85"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
             d="M12 12V21.1"
             stroke="currentColor"
-            strokeWidth="1.9"
+            strokeWidth="1.85"
             strokeLinecap="round"
           />
         </svg>
       </span>
       {showWordmark ? (
-        <span
-          className={cn(
-            "font-semibold tracking-tight text-slate-900",
-            WORDMARK_SIZE[size]
-          )}
-        >
-          LabLedger
+        <span className="flex flex-col leading-none">
+          <span
+            className={cn(
+              "font-semibold tracking-tight",
+              isDark ? "text-white" : "text-[#172335]",
+              WORDMARK_SIZE[size]
+            )}
+          >
+            LabLedger
+          </span>
+          {isDark ? (
+            <span className="mt-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate-400">
+              ASSET OPS
+            </span>
+          ) : null}
         </span>
       ) : null}
     </span>

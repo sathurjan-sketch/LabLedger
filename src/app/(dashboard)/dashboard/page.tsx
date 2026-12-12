@@ -72,19 +72,19 @@ export default async function DashboardPage() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-5">
       {/* Row 1: Header & Operational Metrics Strip */}
-      <header className="flex flex-col gap-2 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-2 border-b border-[#E1E6ED] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl font-semibold tracking-tight text-[#172335]">
             Laboratory Overview
           </h1>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             Engineering Faculty • Main Laboratory Operations • {formattedToday}
           </p>
         </div>
 
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-[4px] border border-[#16835D]/25 bg-[#16835D]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[#16835D]">
           <span
-            className="h-1.5 w-1.5 rounded-full bg-emerald-600"
+            className="h-1.5 w-1.5 rounded-full bg-[#16835D]"
             aria-hidden="true"
           />
           <span>Operational</span>
@@ -95,23 +95,23 @@ export default async function DashboardPage() {
         aria-label="Operational metrics"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="rounded-md border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Total Assets</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
+        <div className="rounded-[8px] border border-[#E1E6ED] bg-white p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)]">
+          <p className="text-xs font-medium text-[#64748B]">Total Assets</p>
+          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-[#172335]">
             {summary.inventory.totalEquipment}
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-[#64748B]">
             {summary.inventory.availableEquipment} available (
             {availabilityPercent}%)
           </p>
         </div>
 
-        <div className="rounded-md border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">On Loan</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
+        <div className="rounded-[8px] border border-[#E1E6ED] bg-white p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)]">
+          <p className="text-xs font-medium text-[#64748B]">On Loan</p>
+          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-[#172335]">
             {summary.inventory.borrowedEquipment}
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-[#64748B]">
             {isStaff
               ? `${summary.metrics.pendingApprovals} pending borrow approvals`
               : `${summary.metrics.activeLoans} issued to your account`}
@@ -120,16 +120,16 @@ export default async function DashboardPage() {
 
         <div
           className={cn(
-            "rounded-md border p-4",
+            "rounded-[8px] border p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)]",
             hasOverdue
-              ? "border-red-300 bg-red-50/40"
-              : "border-slate-200 bg-white"
+              ? "border-[#C44747]/35 bg-[#C44747]/[0.05]"
+              : "border-[#E1E6ED] bg-white"
           )}
         >
           <p
             className={cn(
               "text-xs font-medium",
-              hasOverdue ? "text-red-700" : "text-slate-500"
+              hasOverdue ? "text-[#C44747]" : "text-[#64748B]"
             )}
           >
             Overdue Returns
@@ -137,7 +137,7 @@ export default async function DashboardPage() {
           <p
             className={cn(
               "mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight",
-              hasOverdue ? "text-red-700" : "text-slate-900"
+              hasOverdue ? "text-[#C44747]" : "text-[#172335]"
             )}
           >
             {summary.metrics.overdueLoans}
@@ -145,7 +145,7 @@ export default async function DashboardPage() {
           <p
             className={cn(
               "mt-1 text-xs",
-              hasOverdue ? "text-red-700" : "text-slate-600"
+              hasOverdue ? "text-[#C44747]" : "text-[#64748B]"
             )}
           >
             {hasOverdue
@@ -154,12 +154,12 @@ export default async function DashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-md border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Maintenance</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
+        <div className="rounded-[8px] border border-[#E1E6ED] bg-white p-4 shadow-[0_1px_2px_rgba(22,38,59,0.03)]">
+          <p className="text-xs font-medium text-[#64748B]">Maintenance</p>
+          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums tracking-tight text-[#172335]">
             {summary.inventory.damagedOrMaintenanceEquipment}
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-[#64748B]">
             {summary.metrics.openDamageReports} open requests ·{" "}
             {summary.metrics.pendingVerificationReports} awaiting verification
           </p>

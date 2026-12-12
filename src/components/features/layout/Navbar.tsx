@@ -27,6 +27,12 @@ const hasClerkPublishableKey = Boolean(
 const CUID_PATTERN = /^c[a-z0-9]{20,}$/i;
 const EQUIPMENT_PATH_PATTERN = /\/equipment\/([a-z0-9_-]+)/i;
 
+const ROLE_LABELS: Readonly<Record<Role, string>> = {
+  STUDENT: "Student",
+  LAB_ASSISTANT: "Lab Assistant",
+  ADMIN: "Administrator",
+};
+
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) {
@@ -57,18 +63,15 @@ function resolveQrLookupTarget(rawValue: string): string {
     return "/equipment";
   }
 
-  // Handle full QR URLs such as https://host/equipment/<id> or /equipment/<id>
   const pathMatch = trimmed.match(EQUIPMENT_PATH_PATTERN);
   if (pathMatch?.[1] && pathMatch[1] !== "new") {
     return `/equipment/${encodeURIComponent(pathMatch[1])}`;
   }
 
-  // Handle direct CUID equipment record IDs
   if (CUID_PATTERN.test(trimmed)) {
     return `/equipment/${encodeURIComponent(trimmed)}`;
   }
 
-  // Otherwise search inventory by Asset ID, model name, or serial number
   return `/equipment?search=${encodeURIComponent(trimmed)}`;
 }
 
@@ -130,7 +133,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 print:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#E1E6ED] bg-white px-4 sm:px-6 print:hidden">
         <div className="flex min-w-0 items-center gap-3">
           <Button
             type="button"
@@ -153,9 +156,9 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
 
           <Link
             href="/dashboard"
-            className="rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700 lg:hidden"
+            className="rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25 lg:hidden"
           >
-            <BrandLogo size="sm" />
+            <BrandLogo size="sm" variant="light" />
           </Link>
 
           <nav
@@ -164,14 +167,14 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
           >
             <Link
               href="/dashboard"
-              className="text-slate-500 transition-colors hover:text-slate-900"
+              className="text-[#64748B] transition-colors hover:text-[#172335]"
             >
               LabLedger
             </Link>
-            <span className="text-slate-300" aria-hidden="true">
+            <span className="text-[#CBD5E1]" aria-hidden="true">
               /
             </span>
-            <span className="truncate font-medium text-slate-900">
+            <span className="truncate font-medium text-[#172335]">
               {sectionLabel}
             </span>
           </nav>
@@ -185,7 +188,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
         >
           <div className="relative w-full">
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 stroke-[1.75] text-slate-400"
+              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 stroke-[1.75] text-[#64748B]"
               aria-hidden="true"
             />
             <input
@@ -193,13 +196,13 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
               type="search"
               value={quickQuery}
               onChange={(event) => setQuickQuery(event.target.value)}
-              placeholder="Search by Asset ID, model, or serial..."
-              aria-label="Search by Asset ID, model, or serial"
-              className="h-8 w-full rounded-md border border-slate-200 bg-slate-50 pl-8 pr-11 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-blue-700 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-700"
+              placeholder="Search Asset ID, model, or serial..."
+              aria-label="Search Asset ID, model, or serial"
+              className="h-8 w-full rounded-[6px] border border-[#E1E6ED] bg-[#F3F5F8] pl-8 pr-11 text-sm text-[#172335] placeholder:text-[#64748B]/75 transition-colors focus:border-[#356AE6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25"
             />
             <kbd
               aria-hidden="true"
-              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-400"
+              className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-[4px] border border-[#E1E6ED] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#64748B]"
             >
               ⌘K
             </kbd>
@@ -211,7 +214,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 rounded-md border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="h-8 rounded-[6px] border-[#E1E6ED] bg-white px-2.5 text-xs font-medium text-[#172335] hover:bg-[#F3F5F8]"
             onClick={() => setQrModalOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={qrModalOpen}
@@ -223,7 +226,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
           {isStaff ? (
             <Button
               size="sm"
-              className="h-8 rounded-md bg-blue-700 px-3 text-xs font-medium text-white hover:bg-blue-800"
+              className="h-8 rounded-[6px] bg-[#356AE6] px-3 text-xs font-medium text-white hover:bg-[#2857C8]"
               asChild
             >
               <Link href="/equipment?create=1">
@@ -233,19 +236,14 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
             </Button>
           ) : null}
 
-          <div className="ml-1 flex items-center gap-2.5 border-l border-slate-200 pl-3">
-            <div className="hidden text-right xl:block">
-              <p className="max-w-[140px] truncate text-xs font-medium leading-tight text-slate-900">
-                {userName}
-              </p>
-            </div>
+          <div className="ml-1 flex items-center gap-2.5 border-l border-[#E1E6ED] pl-3">
             <RoleBadge role={role} className="hidden sm:inline-flex" />
             {hasClerkPublishableKey ? (
               <UserButton />
             ) : (
               <span
                 aria-label={userName}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-700"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-[#E1E6ED] bg-[#F3F5F8] font-mono text-[11px] font-semibold text-[#172335]"
               >
                 {getInitials(userName)}
               </span>
@@ -263,20 +261,20 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
           aria-labelledby="qr-lookup-modal-title"
         >
           <div
-            className="fixed inset-0 bg-slate-900/30"
+            className="fixed inset-0 bg-[#16263B]/35"
             aria-hidden="true"
             onClick={() => setQrModalOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-lg">
+          <div className="relative z-10 w-full max-w-md rounded-[8px] border border-[#E1E6ED] bg-white p-5 shadow-lg">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
                   id="qr-lookup-modal-title"
-                  className="text-sm font-semibold text-slate-900"
+                  className="text-sm font-semibold text-[#172335]"
                 >
                   QR Asset Lookup
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-[#64748B]">
                   Enter or paste a scanned Asset ID, Serial Number, or equipment
                   QR URL to open the asset record directly.
                 </p>
@@ -285,7 +283,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 shrink-0 text-slate-400 hover:text-slate-700"
+                className="h-7 w-7 shrink-0 text-[#64748B] hover:text-[#172335]"
                 aria-label="Close QR Lookup"
                 onClick={() => setQrModalOpen(false)}
               >
@@ -297,7 +295,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
               <div>
                 <label
                   htmlFor="navbar-qr-lookup-input"
-                  className="mb-1.5 block text-xs font-medium text-slate-700"
+                  className="mb-1.5 block text-xs font-medium text-[#172335]"
                 >
                   Asset ID or Scanned QR Value
                 </label>
@@ -308,7 +306,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
                   value={qrInput}
                   onChange={(event) => setQrInput(event.target.value)}
                   placeholder="e.g., LL-OSC-204 or https://.../equipment/..."
-                  className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+                  className="h-9 w-full rounded-[6px] border border-[#E1E6ED] bg-white px-3 font-mono text-sm text-[#172335] placeholder:font-sans placeholder:text-[#64748B]/75 focus:border-[#356AE6] focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25"
                 />
               </div>
 
@@ -316,7 +314,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
                 <Link
                   href="/equipment"
                   onClick={() => setQrModalOpen(false)}
-                  className="text-xs font-medium text-slate-600 hover:text-blue-700 hover:underline"
+                  className="text-xs font-medium text-[#64748B] hover:text-[#356AE6] hover:underline"
                 >
                   Browse full inventory
                 </Link>
@@ -340,7 +338,7 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
         </div>
       ) : null}
 
-      {/* Mobile Navigation Drawer (< lg) */}
+      {/* Deep Engineering Navy Mobile Navigation Drawer (< lg) */}
       {mobileMenuOpen ? (
         <div
           id="mobile-navigation-drawer"
@@ -350,37 +348,51 @@ export function Navbar({ userName, role, counts }: NavbarProps) {
           aria-label="Mobile navigation"
         >
           <div
-            className="fixed inset-0 bg-slate-900/35"
+            className="fixed inset-0 bg-[#16263B]/45"
             aria-hidden="true"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-50 flex w-64 max-w-[85vw] flex-col border-r border-slate-200 bg-white">
-            <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
-              <BrandLogo size="md" />
+          <div className="relative z-50 flex w-64 max-w-[85vw] flex-col border-r border-[#22354F] bg-[#16263B] text-slate-200">
+            <div className="flex h-14 items-center justify-between border-b border-[#22354F] px-4">
+              <BrandLogo size="md" variant="dark" />
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
+                className="h-8 w-8 text-slate-300 hover:bg-[#1E324D] hover:text-white"
                 aria-label="Close navigation menu"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
-            <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:hidden">
-              <p className="truncate text-xs font-medium text-slate-900">
-                {userName}
-              </p>
-              <div className="mt-1">
-                <RoleBadge role={role} />
-              </div>
-            </div>
             <SidebarNavList
               role={role}
               counts={counts}
               onNavigate={() => setMobileMenuOpen(false)}
             />
+            <div className="border-t border-[#22354F] px-3 py-3">
+              <div className="flex items-center gap-2.5 rounded-[6px] bg-[#1E324D]/70 px-2.5 py-2">
+                {hasClerkPublishableKey ? (
+                  <UserButton />
+                ) : (
+                  <span
+                    aria-label={userName}
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#243B59] font-mono text-[11px] font-semibold text-white"
+                  >
+                    {getInitials(userName)}
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-white">
+                    {userName}
+                  </p>
+                  <p className="truncate font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                    {ROLE_LABELS[role]}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       ) : null}

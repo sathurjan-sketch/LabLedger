@@ -32,31 +32,31 @@ interface EventStyle {
 const EVENT_STYLES: Readonly<Record<ActivityEventType, EventStyle>> = {
   ASSET_REGISTERED: {
     Icon: PackagePlus,
-    containerClass: "border-slate-200 bg-slate-100 text-slate-700",
+    containerClass: "border-[#E1E6ED] bg-[#F3F5F8] text-[#16263B]",
   },
   BORROW_APPROVED: {
     Icon: CheckCircle2,
-    containerClass: "border-blue-200 bg-blue-50 text-blue-700",
+    containerClass: "border-[#356AE6]/25 bg-[#356AE6]/10 text-[#356AE6]",
   },
   EQUIPMENT_ISSUED: {
     Icon: ArrowLeftRight,
-    containerClass: "border-blue-200 bg-blue-50 text-blue-700",
+    containerClass: "border-[#356AE6]/25 bg-[#356AE6]/10 text-[#356AE6]",
   },
   EQUIPMENT_RETURNED: {
     Icon: PackageCheck,
-    containerClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    containerClass: "border-[#16835D]/25 bg-[#16835D]/10 text-[#16835D]",
   },
   DAMAGE_REPORTED: {
     Icon: AlertTriangle,
-    containerClass: "border-amber-200 bg-amber-50 text-amber-700",
+    containerClass: "border-[#C18A27]/30 bg-[#C18A27]/[0.12] text-[#9A6B16]",
   },
   MAINTENANCE_RESOLVED: {
     Icon: Wrench,
-    containerClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    containerClass: "border-[#16835D]/25 bg-[#16835D]/10 text-[#16835D]",
   },
   SYSTEM_EVENT: {
     Icon: Activity,
-    containerClass: "border-slate-200 bg-slate-50 text-slate-600",
+    containerClass: "border-[#E1E6ED] bg-[#F3F5F8] text-[#64748B]",
   },
 };
 
@@ -84,24 +84,24 @@ export function RecentActivityPanel({
   return (
     <section
       aria-labelledby="recent-activity-heading"
-      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+      className="overflow-hidden rounded-[8px] border border-[#E1E6ED] bg-white shadow-[0_1px_2px_rgba(22,38,59,0.03)]"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E1E6ED] bg-[#F3F5F8]/60 px-4 py-3">
         <div className="flex items-center gap-2">
           <Clock
-            className="h-4 w-4 stroke-[1.75] text-slate-500"
+            className="h-4 w-4 stroke-[1.75] text-[#64748B]"
             aria-hidden="true"
           />
           <h2
             id="recent-activity-heading"
-            className="text-sm font-semibold text-slate-900"
+            className="text-sm font-semibold text-[#172335]"
           >
             Recent Equipment Activity
           </h2>
         </div>
         <Link
           href={viewAllHref}
-          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#356AE6] hover:underline"
         >
           <span>{viewAllLabel}</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -166,12 +166,12 @@ export function RecentActivityPanel({
                     <div className="mt-1.5 flex items-center gap-1.5 text-xs">
                       <Link
                         href={`/equipment/${entry.asset.id}`}
-                        className="inline-flex max-w-full items-center gap-1.5 truncate rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] transition-colors hover:border-blue-300 hover:bg-white"
+                        className="inline-flex max-w-full items-center gap-1.5 truncate rounded-[4px] border border-[#E1E6ED] bg-[#F3F5F8] px-1.5 py-0.5 text-[11px] transition-colors hover:border-[#356AE6] hover:bg-white"
                       >
-                        <span className="font-mono font-medium text-blue-700">
+                        <span className="font-mono font-medium text-[#356AE6]">
                           {entry.asset.assetCode}
                         </span>
-                        <span className="truncate text-slate-600">
+                        <span className="truncate text-[#64748B]">
                           {entry.asset.name}
                         </span>
                       </Link>

@@ -12,24 +12,24 @@ export function CategoryAvailabilityCard({
   return (
     <section
       aria-labelledby="category-availability-heading"
-      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+      className="overflow-hidden rounded-[8px] border border-[#E1E6ED] bg-white shadow-[0_1px_2px_rgba(22,38,59,0.03)]"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E1E6ED] bg-[#F3F5F8]/60 px-4 py-3">
         <div className="flex items-center gap-2">
           <FolderTree
-            className="h-4 w-4 stroke-[1.75] text-slate-500"
+            className="h-4 w-4 stroke-[1.75] text-[#64748B]"
             aria-hidden="true"
           />
           <h2
             id="category-availability-heading"
-            className="text-sm font-semibold text-slate-900"
+            className="text-sm font-semibold text-[#172335]"
           >
             Equipment Availability by Category
           </h2>
         </div>
         <Link
           href="/equipment"
-          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#356AE6] hover:underline"
         >
           <span>Full Inventory</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -86,11 +86,11 @@ export function CategoryAvailabilityCard({
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       <div
-                        className="h-1.5 flex-1 overflow-hidden rounded-sm bg-slate-100"
+                        className="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#E1E6ED]"
                         aria-hidden="true"
                       >
                         <div
-                          className="h-full rounded-sm bg-blue-700"
+                          className="h-full rounded-[2px] bg-[#356AE6]"
                           style={{ width: `${row.availabilityPercent}%` }}
                         />
                       </div>

@@ -21,33 +21,38 @@ interface BorrowStatusMeta {
 const STATUS_META: Readonly<Record<BorrowStatus, BorrowStatusMeta>> = {
   PENDING: {
     label: "Pending",
-    className: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-50",
+    className:
+      "border-[#C18A27]/30 bg-[#C18A27]/[0.12] text-[#9A6B16] hover:bg-[#C18A27]/[0.12]",
     Icon: Clock,
   },
   APPROVED: {
     label: "Approved",
-    className: "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-50",
+    className:
+      "border-[#356AE6]/25 bg-[#356AE6]/10 text-[#356AE6] hover:bg-[#356AE6]/10",
     Icon: CheckCircle2,
   },
   ISSUED: {
     label: "Issued",
-    className: "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-50",
+    className:
+      "border-[#356AE6]/25 bg-[#356AE6]/10 text-[#356AE6] hover:bg-[#356AE6]/10",
     Icon: ArrowLeftRight,
   },
   RETURNED: {
     label: "Returned",
     className:
-      "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-50",
+      "border-[#16835D]/25 bg-[#16835D]/10 text-[#16835D] hover:bg-[#16835D]/10",
     Icon: PackageCheck,
   },
   REJECTED: {
     label: "Rejected",
-    className: "border-red-200 bg-red-50 text-red-800 hover:bg-red-50",
+    className:
+      "border-[#C44747]/25 bg-[#C44747]/10 text-[#C44747] hover:bg-[#C44747]/10",
     Icon: XCircle,
   },
   CANCELLED: {
     label: "Cancelled",
-    className: "border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100",
+    className:
+      "border-[#E1E6ED] bg-[#F3F5F8] text-[#64748B] hover:bg-[#F3F5F8]",
     Icon: Ban,
   },
 };
@@ -71,7 +76,7 @@ export function BorrowStatusBadge({
       <Badge
         variant="outline"
         className={cn(
-          "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
+          "inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 text-[11px] font-medium",
           statusClassName
         )}
         aria-label={`Borrow status: ${label}`}
@@ -82,7 +87,7 @@ export function BorrowStatusBadge({
       {overdue ? (
         <Badge
           variant="outline"
-          className="inline-flex items-center gap-1 rounded-md border-red-300 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800 hover:bg-red-50"
+          className="inline-flex items-center gap-1 rounded-[4px] border border-[#C44747]/30 bg-[#C44747]/10 px-2 py-0.5 text-[11px] font-medium text-[#C44747] hover:bg-[#C44747]/10"
           aria-label="Loan is overdue"
         >
           <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
