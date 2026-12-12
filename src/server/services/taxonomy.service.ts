@@ -16,6 +16,7 @@ export type TaxonomyTransactionClient = Pick<
   Prisma.TransactionClient,
   "category" | "location"
 > &
+  Partial<Pick<Prisma.TransactionClient, "equipment">> &
   AuditDbClient;
 
 export interface TaxonomyDbClient {
@@ -38,7 +39,25 @@ export interface TaxonomyServiceOptions {
   ) => Promise<number>;
 }
 
-const defaultCountEquipment = async (): Promise<number> => 0;
+const defaultCountEquipmentByCategory = async (
+  tx: TaxonomyTransactionClient,
+  categoryId: string
+): Promise<number> => {
+  if (!tx.equipment) {
+    return 0;
+  }
+  return tx.equipment.count({ where: { categoryId } });
+};
+
+const defaultCountEquipmentByLocation = async (
+  tx: TaxonomyTransactionClient,
+  locationId: string
+): Promise<number> => {
+  if (!tx.equipment) {
+    return 0;
+  }
+  return tx.equipment.count({ where: { locationId } });
+};
 
 function getPrismaErrorCode(error: unknown): string | null {
   if (typeof error !== "object" || error === null) {
@@ -177,7 +196,7 @@ export async function deleteCategory(
 ): Promise<Category> {
   const client: TaxonomyDbClient = options.client ?? db;
   const countEquipment =
-    options.countEquipmentByCategory ?? defaultCountEquipment;
+    options.countEquipmentByCategory ?? defaultCountEquipmentByCategory;
 
   try {
     return await client.$transaction(async (tx) => {
@@ -350,7 +369,7 @@ export async function deleteLocation(
 ): Promise<Location> {
   const client: TaxonomyDbClient = options.client ?? db;
   const countEquipment =
-    options.countEquipmentByLocation ?? defaultCountEquipment;
+    options.countEquipmentByLocation ?? defaultCountEquipmentByLocation;
 
   try {
     return await client.$transaction(async (tx) => {

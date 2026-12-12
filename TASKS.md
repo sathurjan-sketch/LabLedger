@@ -166,14 +166,14 @@ Stop and wait for my next instruction.
 
 ### F-03: Individual Equipment Inventory
 
-- [ ] **T-019: F-03 — Equipment Prisma model & seed script**
+- [x] **T-019: F-03 — Equipment Prisma model & seed script**
   - **Goal:** Add `Equipment` model and `EquipmentStatus` enum to Prisma and create an initial seed script.
   - **Files:** `prisma/schema.prisma`, `prisma/seed.ts`
   - **Requirements:** Add `EquipmentStatus` (`AVAILABLE`, `BORROWED`, `DAMAGED`, `IN_MAINTENANCE`) and `Equipment` (`id`, `assetCode` unique, `name`, `serialNumber`, `description`, `status`, `isArchived`, `categoryId`, `locationId`, `createdAt`, `updatedAt`) with relations (`onDelete: Restrict`) and composite indexes per `ARCHITECTURE.md`; add idempotent sample categories/locations in `prisma/seed.ts`.
   - **Acceptance criteria:** Migration runs cleanly and `npx prisma db seed` succeeds.
   - **Tests:** `npx prisma migrate status`.
 
-- [ ] **T-020: F-03 — Equipment Zod validation schemas**
+- [x] **T-020: F-03 — Equipment Zod validation schemas**
   - **Goal:** Add Zod schemas for creating, editing, filtering, and archiving equipment.
   - **Files:** `src/lib/validations/equipment.schema.ts`, `tests/unit/equipment.schema.test.ts`
   - **Requirements:** Define `createEquipmentSchema`, `updateEquipmentSchema` (status restricted to `AVAILABLE | DAMAGED | IN_MAINTENANCE`—manual `BORROWED` prevented), `archiveEquipmentSchema`, and `equipmentFilterSchema`.
@@ -406,6 +406,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-016 | Done | Implemented transactional CRUD services in `src/server/services/taxonomy.service.ts` for categories and locations with duplicate checks (`409`), `404` checks, `BR-08` delete guards (+ `P2003`), and `BR-09` audit logs, plus 16 unit tests in `tests/unit/taxonomy.service.test.ts`. `test` (101/101), `lint`, and `build` passed. |
 | 2026-12-12 | T-017 | Done | Added `/api/categories`, `/api/categories/[id]`, `/api/locations`, and `/api/locations/[id]` route handlers (`GET` for `STUDENT`+, `POST`/`PATCH`/`DELETE` for `ADMIN`) plus 8 integration tests in `tests/integration/taxonomy.route.test.ts`. `test` (109/109), `lint`, and `build` passed. |
 | 2026-12-12 | T-018 | Done | Built `TaxonomyManager` (tabbed Categories & Lab Locations create/inline-edit/confirm-delete using React Hook Form + Zod with loading, empty, and error states) and `/admin/taxonomy` Server Component enforcing `ADMIN`. `test` (109/109), `lint`, and `build` passed. |
+| 2026-12-12 | T-019 | Done | Added `EquipmentStatus` (`AVAILABLE`, `BORROWED`, `DAMAGED`, `IN_MAINTENANCE`) and `Equipment` (`assetCode`, `isArchived`, `onDelete: Restrict` relations, indexes) to `prisma/schema.prisma`, applied migration `20261212115000_add_equipment` (zero drift), added idempotent `prisma/seed.ts`, and wired `BR-08` counts in `taxonomy.service.ts` to `tx.equipment.count(...)`. |
+| 2026-12-12 | T-020 | Done | Created `src/lib/validations/equipment.schema.ts` (`createEquipmentSchema`, `updateEquipmentSchema` blocking manual `BORROWED`, `archiveEquipmentSchema`, `equipmentFilterSchema`) and 8 unit tests in `tests/unit/equipment.schema.test.ts`. `test` (117/117), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
