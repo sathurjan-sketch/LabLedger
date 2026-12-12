@@ -68,7 +68,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Unknown errors map to `500 INTERNAL_ERROR` with a safe message; domain errors map to their exact HTTP status codes.
   - **Tests:** Unit tests in `tests/unit/api-response.test.ts` covering all error classes and unexpected errors.
 
-- [ ] **T-007: Transactional audit log writer service**
+- [x] **T-007: Transactional audit log writer service**
   - **Goal:** Create a reusable service to append immutable `AuditLog` entries inside Prisma transactions.
   - **Files:** `src/server/services/audit.service.ts`, `tests/unit/audit.service.test.ts`
   - **Requirements:** Implement `recordAuditLog(tx, { actorId, action, entityType, entityId, metadata })` accepting a Prisma transaction client or `db` (`BR-09`).
@@ -394,6 +394,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-004 | Done | Installed `vitest` and `@playwright/test` (+ Chromium), configured `vitest.config.ts` and `playwright.config.ts`, added `tests/unit/health.test.ts`, migrated `tests/unit/auth.test.ts` to Vitest, and added `tests/e2e/home.spec.ts`. `test` (19/19), `test:e2e` (2/2), `lint`, and `build` passed. |
 | 2026-12-12 | T-005 | Done | `build` script is now `prisma generate && next build`. Created initial migration `20261212000000_init_user_audit` (via `prisma migrate diff`, so no `migrate dev` was run against the production DB) and applied it with `prisma migrate deploy`; `migrate status` reports up to date. Vercel project `lab-ledger` has all 7 env vars set. Live smoke check on `https://lab-ledger-jet.vercel.app`: `/` 200, `/api/health` 200 `{"data":{"status":"ok"}}`, `/sign-in` 200, signed-out `/dashboard` 307. Interactive Clerk login not yet tested by hand. |
 | 2026-12-12 | T-006 | Done | Created `src/lib/errors.ts` (`AppError`, `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`), updated `src/lib/auth.ts` to use/re-export them, created `src/lib/api-response.ts` (`ok`, `created`, `handleApiError` with Zod & safe 500 handling), and added 16 unit tests in `tests/unit/api-response.test.ts`. `test` (35/35), `lint`, and `build` passed. |
+| 2026-12-12 | T-007 | Done | Created append-only `src/server/services/audit.service.ts` (`recordAuditLog` accepting `PrismaClient` or `Prisma.TransactionClient`) and 5 unit tests in `tests/unit/audit.service.test.ts`. `test` (40/40), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
