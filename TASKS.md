@@ -230,14 +230,14 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Migration applies cleanly.
   - **Tests:** `npx prisma migrate status`.
 
-- [ ] **T-027: F-05 — Borrowing Zod schemas & `isOverdue` helper**
+- [x] **T-027: F-05 — Borrowing Zod schemas & `isOverdue` helper**
   - **Goal:** Implement borrow request/return validation schemas and dynamic overdue detection.
   - **Files:** `src/lib/validations/borrowing.schema.ts`, `src/lib/utils.ts`, `tests/unit/borrowing.schema.test.ts`
   - **Requirements:** Enforce `BR-04` (`dueDate` strictly in the future and `<= now + 7 calendar days`), `rejectBorrowSchema` (`rejectionReason` required), `returnBorrowSchema` (`condition`: `GOOD | DAMAGED`, `notes` required when `condition === "DAMAGED"`), and `isOverdue(status, dueDate)` (`status === "ISSUED" && now > dueDate`).
   - **Acceptance criteria:** Dates > 7 days ahead or in the past fail Zod validation; `isOverdue` accurately flags late `ISSUED` loans only.
   - **Tests:** Unit tests for `BR-04`, damaged return note requirement, and `isOverdue` edge cases.
 
-- [ ] **T-028: F-05 — Borrowing lifecycle service + unit tests**
+- [x] **T-028: F-05 — Borrowing lifecycle service + unit tests**
   - **Goal:** Implement request creation, student cancellation, staff approval/rejection, item issue, and item return inside database transactions.
   - **Files:** `src/server/services/borrowing.service.ts`, `tests/unit/borrowing.service.test.ts`
   - **Requirements:**
@@ -414,6 +414,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-024 | Done | Built `EquipmentQrCard` (PNG download + print label), `EquipmentDetailActions` (Request Borrow/Report Damage quick links, `LAB_ASSISTANT`+ edit panel, `ADMIN` archive/restore with `BR-02` guard), and `/equipment/[id]` detail page. `test` (138/138), `lint`, and `build` passed. |
 | 2026-12-12 | T-025 | Done | Added SVG output to `src/lib/qr.ts` and `GET /api/equipment/[id]/qr`, added `print:hidden` to `Sidebar`/`Navbar`, created dedicated `/equipment/[id]/print` sticker page (`LAB_ASSISTANT`+) + `PrintTriggerButton`, linked "Print QR Label" from `/equipment/[id]`, updated `playwright.config.ts` to respect `.env.local`, and added `tests/e2e/qr-deeplink.spec.ts`. `test` (138/138), `test:e2e` (4/4), `lint`, and `build` passed. |
 | 2026-12-12 | T-026 | Done | Added `BorrowStatus`, `ReturnCondition`, and `BorrowRequest` (with `student`, `approvedBy`, `issuedBy`, `returnedTo`, `equipment` relations and composite indexes per `ARCHITECTURE.md`) to `prisma/schema.prisma`, applied non-destructive migration `20261212122000_add_borrow_requests` (`Database schema is up to date!`), and wired `BR-08` `countBorrowRequestsByEquipment` in `equipment.service.ts` to `tx.borrowRequest.count(...)`. |
+| 2026-12-12 | T-027 | Done | Added `isOverdue` in `src/lib/utils.ts`, created `src/lib/validations/borrowing.schema.ts` (enforcing `BR-04` 1–7 day window, rejection reason, `DAMAGED` return note requirement, and filter defaults), and added 9 unit tests in `tests/unit/borrowing.schema.test.ts`. |
+| 2026-12-12 | T-028 | Done | Implemented transactional borrowing lifecycle service in `src/server/services/borrowing.service.ts` (`listBorrowRequests`, `createBorrowRequest`, `cancelBorrowRequest`, `approveBorrowRequest`, `rejectBorrowRequest`, `issueBorrowRequest`, `returnBorrowRequest` enforcing `BR-02`–`BR-06` and `BR-09`), plus 12 unit tests in `tests/unit/borrowing.service.test.ts`. `test` (159/159), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
