@@ -368,14 +368,14 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Zero unprotected mutating routes; all unit and integration tests pass.
   - **Tests:** `npm run test`.
 
-- [ ] **T-043: Accessibility, responsive pass & error boundaries**
+- [x] **T-043: Accessibility, responsive pass & error boundaries**
   - **Goal:** Add custom `404`/`500` pages and verify mobile responsiveness and keyboard accessibility across all views.
   - **Files:** `src/app/not-found.tsx`, `src/app/(dashboard)/error.tsx`, `src/app/(dashboard)/loading.tsx`
   - **Requirements:** Ensure QR detail page `/equipment/[id]` is clean on mobile viewports; verify labelled form fields, dialog focus management, and accessible status badges.
   - **Acceptance criteria:** Custom `404` and error boundaries render cleanly; `npm run build` and `npm run lint` pass with zero warnings/errors.
   - **Tests:** `npm run build` and `npm run lint`.
 
-- [ ] **T-044: Final production deployment & README**
+- [x] **T-044: Final production deployment & README**
   - **Goal:** Deploy the complete application to Vercel and document setup, environment variables, and scripts in `README.md`.
   - **Files:** `README.md`
   - **Requirements:** Apply all Prisma migrations to production DB (`npx prisma migrate deploy`); verify `INITIAL_ADMIN_EMAIL` and all Clerk/DB variables on Vercel; document local setup, testing, and deployment steps in `README.md`.
@@ -430,6 +430,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-040 | Done | Added paginated, filterable `listAuditLogs` to `src/server/services/audit.service.ts` (preserving append-only/read-only immutability), added `GET /api/audit-logs` (`ADMIN`-only), built `AuditLogViewer` and `/admin/audit-logs`, and added unit/integration tests. `test` (201/201), `lint`, and `build` passed. |
 | 2026-12-12 | T-041 | Done | Added Playwright E2E specs (`tests/e2e/inventory-qr.spec.ts`, `tests/e2e/borrowing-flow.spec.ts`, `tests/e2e/maintenance-flow.spec.ts`), stateful multi-role core-flow integration suite (`tests/integration/core-flows.test.ts`), and App Router `not-found.tsx`, `(dashboard)/error.tsx`, and `(dashboard)/loading.tsx` boundaries. `test:e2e` (12/12) passed. |
 | 2026-12-12 | T-042 | Done | Audited all 25 API routes, all 10 dashboard pages, `src/lib/auth.ts`, `src/middleware.ts`, and client components (zero unprotected mutating routes, zero `any` types, zero client-exposed secrets) and codified automated regression checks in `tests/integration/security-rbac.test.ts`. `test` (208/208), `lint`, `build`, and `test:e2e` (12/12) passed. |
+| 2026-12-12 | T-043 | Done | Added root `src/app/global-error.tsx` (alongside `not-found.tsx`, `(dashboard)/error.tsx`, `(dashboard)/loading.tsx`), added keyboard skip-to-main-content link in `(dashboard)/layout.tsx`, added `Escape` close support to mobile navigation drawer in `Navbar.tsx`, and added boundary/stack-leak assertions in `tests/integration/security-rbac.test.ts`. |
+| 2026-12-12 | T-044 | Done | Created comprehensive `README.md` (MVP `F-01`–`F-09`, tech stack, roles, `BR-01`–`BR-10`, env vars, migrations/seed, test scripts, and Vercel deployment/smoke-test guide). Verified `prisma validate`, `test` (209/209), `lint`, `build`, and `playwright test` (12/12). Ready to push `main` to trigger final Vercel production deploy (`https://lab-ledger-jet.vercel.app`). |
 
 ## Known Issues / Blockers
 

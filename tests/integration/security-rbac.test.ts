@@ -166,4 +166,23 @@ describe("Security & RBAC static and runtime audit (T-042)", () => {
     expect(JSON.stringify(body)).not.toContain("neon.tech");
     expect(JSON.stringify(body)).not.toContain("prisma");
   });
+
+  it("provides custom 404, dashboard error, root global-error, and loading boundaries without leaking error stacks", () => {
+    const boundaryFiles = [
+      "src/app/not-found.tsx",
+      "src/app/global-error.tsx",
+      "src/app/(dashboard)/error.tsx",
+      "src/app/(dashboard)/loading.tsx",
+    ];
+
+    for (const rel of boundaryFiles) {
+      const fullPath = path.join(ROOT, rel);
+      expect(fs.existsSync(fullPath), `${rel} must exist`).toBe(true);
+      const source = fs.readFileSync(fullPath, "utf8");
+      expect(
+        source.includes("error.stack"),
+        `${rel} must never render raw error.stack`
+      ).toBe(false);
+    }
+  });
 });
