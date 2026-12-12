@@ -43,7 +43,7 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Signed-out users visiting `/dashboard` redirect to `/sign-in`; `/api/health` returns `200`; `requireRole` enforces `STUDENT < LAB_ASSISTANT < ADMIN`.
   - **Tests:** Unit tests for `requireRole` hierarchy and unauthenticated handling.
 
-- [ ] **T-004: Set up Vitest and Playwright**
+- [x] **T-004: Set up Vitest and Playwright**
   - **Goal:** Configure unit/integration testing with Vitest and end-to-end testing with Playwright.
   - **Files:** `vitest.config.ts`, `playwright.config.ts`, `tests/unit/health.test.ts`, `tests/e2e/home.spec.ts`, `package.json`
   - **Requirements:** Add `"test": "vitest run"` and `"test:e2e": "playwright test"` scripts to `package.json` with one passing sample test each.
@@ -391,6 +391,7 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-001 | Done | Initialized Next.js 15 App Router (strict TS), Tailwind CSS v3, shadcn/ui (`button`, `card`, `badge`, `input`), `qrcode`, `.env.example`, and LabLedger landing page. `lint`, `build`, and `dev` verified. |
 | 2026-12-12 | T-002 | Done | Installed Prisma 6 (`prisma`, `@prisma/client`), defined `Role`, `User`, and `AuditLog` in `prisma/schema.prisma`, created singleton `src/lib/db.ts`. `prisma validate`, `prisma generate`, `lint`, and `build` passed. Pending initial DB migration once `DATABASE_URL` is configured. |
 | 2026-12-12 | T-003 | Done | Integrated `@clerk/nextjs`, added `src/middleware.ts`, `<ClerkProvider>`, `/sign-in`, `/sign-up`, `GET /api/health`, `src/lib/auth.ts`, and 18 passing unit tests in `tests/unit/auth.test.ts`. `lint`, `build`, and redirect smoke checks passed. |
+| 2026-12-12 | T-004 | Done | Installed `vitest` and `@playwright/test` (+ Chromium), configured `vitest.config.ts` and `playwright.config.ts`, added `tests/unit/health.test.ts`, migrated `tests/unit/auth.test.ts` to Vitest, and added `tests/e2e/home.spec.ts`. `test` (19/19), `test:e2e` (2/2), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 

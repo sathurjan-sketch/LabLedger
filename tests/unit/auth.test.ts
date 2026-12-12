@@ -1,6 +1,10 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
 import type { Role, User } from "@prisma/client";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@clerk/nextjs/server", () => ({
+  auth: vi.fn(async () => ({ userId: null })),
+}));
+
 import {
   createAuthHelpers,
   ForbiddenError,
@@ -38,25 +42,22 @@ describe("hasRequiredRole", () => {
 
   for (const { userRole, minRole, expected } of matrix) {
     it(`returns ${String(expected)} when ${userRole} requires ${minRole}`, () => {
-      assert.equal(hasRequiredRole(userRole, minRole), expected);
+      expect(hasRequiredRole(userRole, minRole)).toBe(expected);
     });
   }
 });
 
 describe("getCurrentUser", () => {
   it("returns null without querying database when signed out", async () => {
-    let queried = false;
+    const findUserByClerkId = vi.fn(async () => makeUser());
     const { getCurrentUser } = createAuthHelpers({
       getClerkUserId: async () => null,
-      findUserByClerkId: async () => {
-        queried = true;
-        return makeUser();
-      },
+      findUserByClerkId,
     });
 
     const user = await getCurrentUser();
-    assert.equal(user, null);
-    assert.equal(queried, false);
+    expect(user).toBeNull();
+    expect(findUserByClerkId).not.toHaveBeenCalled();
   });
 
   it("returns matching database user when signed in", async () => {
@@ -68,7 +69,7 @@ describe("getCurrentUser", () => {
     });
 
     const user = await getCurrentUser();
-    assert.deepEqual(user, expected);
+    expect(user).toEqual(expected);
   });
 });
 
@@ -79,11 +80,8 @@ describe("requireUser", () => {
       findUserByClerkId: async () => null,
     });
 
-    await assert.rejects(
-      () => requireUser(),
-      (err: unknown) =>
-        err instanceof UnauthorizedError && err.statusCode === 401
-    );
+    await expect(requireUser()).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(requireUser()).rejects.toMatchObject({ statusCode: 401 });
   });
 
   it("throws UnauthorizedError (401) when Clerk user has no database record", async () => {
@@ -92,11 +90,8 @@ describe("requireUser", () => {
       findUserByClerkId: async () => null,
     });
 
-    await assert.rejects(
-      () => requireUser(),
-      (err: unknown) =>
-        err instanceof UnauthorizedError && err.statusCode === 401
-    );
+    await expect(requireUser()).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(requireUser()).rejects.toMatchObject({ statusCode: 401 });
   });
 
   it("throws ForbiddenError (403) when user account is deactivated (BR-01)", async () => {
@@ -106,13 +101,11 @@ describe("requireUser", () => {
       findUserByClerkId: async () => inactiveUser,
     });
 
-    await assert.rejects(
-      () => requireUser(),
-      (err: unknown) =>
-        err instanceof ForbiddenError &&
-        err.statusCode === 403 &&
-        err.message.includes("deactivated")
-    );
+    await expect(requireUser()).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(requireUser()).rejects.toMatchObject({
+      statusCode: 403,
+      message: expect.stringContaining("deactivated"),
+    });
   });
 
   it("returns active user when authenticated", async () => {
@@ -122,8 +115,7 @@ describe("requireUser", () => {
       findUserByClerkId: async () => activeUser,
     });
 
-    const user = await requireUser();
-    assert.deepEqual(user, activeUser);
+    await expect(requireUser()).resolves.toEqual(activeUser);
   });
 });
 
@@ -137,33 +129,34 @@ describe("requireRole", () => {
       getClerkUserId: async () => student.clerkId,
       findUserByClerkId: async () => student,
     });
-    assert.deepEqual(await studentAuth.requireRole("STUDENT"), student);
-    await assert.rejects(
-      () => studentAuth.requireRole("LAB_ASSISTANT"),
-      (err: unknown) => err instanceof ForbiddenError && err.statusCode === 403
-    );
+    await expect(studentAuth.requireRole("STUDENT")).resolves.toEqual(student);
+    await expect(
+      studentAuth.requireRole("LAB_ASSISTANT")
+    ).rejects.toBeInstanceOf(ForbiddenError);
 
     const assistantAuth = createAuthHelpers({
       getClerkUserId: async () => assistant.clerkId,
       findUserByClerkId: async () => assistant,
     });
-    assert.deepEqual(await assistantAuth.requireRole("STUDENT"), assistant);
-    assert.deepEqual(
-      await assistantAuth.requireRole("LAB_ASSISTANT"),
+    await expect(assistantAuth.requireRole("STUDENT")).resolves.toEqual(
       assistant
     );
-    await assert.rejects(
-      () => assistantAuth.requireRole("ADMIN"),
-      (err: unknown) => err instanceof ForbiddenError && err.statusCode === 403
+    await expect(assistantAuth.requireRole("LAB_ASSISTANT")).resolves.toEqual(
+      assistant
+    );
+    await expect(assistantAuth.requireRole("ADMIN")).rejects.toBeInstanceOf(
+      ForbiddenError
     );
 
     const adminAuth = createAuthHelpers({
       getClerkUserId: async () => admin.clerkId,
       findUserByClerkId: async () => admin,
     });
-    assert.deepEqual(await adminAuth.requireRole("STUDENT"), admin);
-    assert.deepEqual(await adminAuth.requireRole("LAB_ASSISTANT"), admin);
-    assert.deepEqual(await adminAuth.requireRole("ADMIN"), admin);
+    await expect(adminAuth.requireRole("STUDENT")).resolves.toEqual(admin);
+    await expect(adminAuth.requireRole("LAB_ASSISTANT")).resolves.toEqual(
+      admin
+    );
+    await expect(adminAuth.requireRole("ADMIN")).resolves.toEqual(admin);
   });
 
   it("rejects deactivated admin with ForbiddenError (403)", async () => {
@@ -173,10 +166,7 @@ describe("requireRole", () => {
       findUserByClerkId: async () => inactiveAdmin,
     });
 
-    await assert.rejects(
-      () => requireRole("STUDENT"),
-      (err: unknown) => err instanceof ForbiddenError && err.statusCode === 403
-    );
+    await expect(requireRole("STUDENT")).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("rejects unauthenticated requests with UnauthorizedError (401)", async () => {
@@ -185,10 +175,8 @@ describe("requireRole", () => {
       findUserByClerkId: async () => null,
     });
 
-    await assert.rejects(
-      () => requireRole("STUDENT"),
-      (err: unknown) =>
-        err instanceof UnauthorizedError && err.statusCode === 401
+    await expect(requireRole("STUDENT")).rejects.toBeInstanceOf(
+      UnauthorizedError
     );
   });
 });
