@@ -250,14 +250,14 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** All state transitions, concurrency checks, and audit logs pass unit tests.
   - **Tests:** Comprehensive unit tests in `tests/unit/borrowing.service.test.ts` covering `BR-02` through `BR-06` and `BR-09`.
 
-- [ ] **T-029: F-05 — Borrowing API Route Handlers**
+- [x] **T-029: F-05 — Borrowing API Route Handlers**
   - **Goal:** Create REST endpoints for all borrowing lifecycle actions.
   - **Files:** `src/app/api/borrowings/route.ts`, `src/app/api/borrowings/[id]/cancel/route.ts`, `src/app/api/borrowings/[id]/approve/route.ts`, `src/app/api/borrowings/[id]/reject/route.ts`, `src/app/api/borrowings/[id]/issue/route.ts`, `src/app/api/borrowings/[id]/return/route.ts`
   - **Requirements:** `GET /api/borrowings` scopes to own records for `STUDENT` and returns all (with status/overdue filters) for `LAB_ASSISTANT`+; `POST` & `cancel` for `STUDENT`+; `approve`, `reject`, `issue`, `return` restricted to `LAB_ASSISTANT`+.
   - **Acceptance criteria:** Students cannot call staff endpoints or view other students' borrow requests; invalid transitions return `409`.
   - **Tests:** Route handler tests for authorization and conflict responses.
 
-- [ ] **T-030: F-05 — Borrowing UI & Equipment Detail Integration**
+- [x] **T-030: F-05 — Borrowing UI & Equipment Detail Integration**
   - **Goal:** Build the `/borrowings` page and connect the "Request to Borrow" dialog to `/equipment/[id]`.
   - **Files:** `src/app/(dashboard)/borrowings/page.tsx`, `src/components/features/borrowing/BorrowDialog.tsx`, `src/components/features/borrowing/BorrowTable.tsx`, `src/components/features/borrowing/ReturnDialog.tsx`, `src/app/(dashboard)/equipment/[id]/page.tsx`
   - **Requirements:** Enable "Request to Borrow" button on `/equipment/[id]` when `status === "AVAILABLE"`; display `OVERDUE` badges on late `ISSUED` loans; provide Cancel action for Students on `PENDING` requests and Approve/Reject/Issue/Return dialogs for Lab Assistants/Admins.
@@ -416,6 +416,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-026 | Done | Added `BorrowStatus`, `ReturnCondition`, and `BorrowRequest` (with `student`, `approvedBy`, `issuedBy`, `returnedTo`, `equipment` relations and composite indexes per `ARCHITECTURE.md`) to `prisma/schema.prisma`, applied non-destructive migration `20261212122000_add_borrow_requests` (`Database schema is up to date!`), and wired `BR-08` `countBorrowRequestsByEquipment` in `equipment.service.ts` to `tx.borrowRequest.count(...)`. |
 | 2026-12-12 | T-027 | Done | Added `isOverdue` in `src/lib/utils.ts`, created `src/lib/validations/borrowing.schema.ts` (enforcing `BR-04` 1–7 day window, rejection reason, `DAMAGED` return note requirement, and filter defaults), and added 9 unit tests in `tests/unit/borrowing.schema.test.ts`. |
 | 2026-12-12 | T-028 | Done | Implemented transactional borrowing lifecycle service in `src/server/services/borrowing.service.ts` (`listBorrowRequests`, `createBorrowRequest`, `cancelBorrowRequest`, `approveBorrowRequest`, `rejectBorrowRequest`, `issueBorrowRequest`, `returnBorrowRequest` enforcing `BR-02`–`BR-06` and `BR-09`), plus 12 unit tests in `tests/unit/borrowing.service.test.ts`. `test` (159/159), `lint`, and `build` passed. |
+| 2026-12-12 | T-029 | Done | Added `/api/borrowings` (`GET`/`POST`) and `PATCH`/`POST` lifecycle transition routes (`/cancel`, `/approve`, `/reject`, `/issue`, `/return`), plus integration tests in `tests/integration/borrowings.route.test.ts`. |
+| 2026-12-12 | T-030 | Done | Built `BorrowStatusBadge` (with dynamic `Overdue` badge), `BorrowRequestForm` (pre-selecting `?equipmentId=` from `/equipment/[id]`), `BorrowingManager` (status/overdue filters, pagination, cancel, approve/reject, issue, and return inspection workflows), and `/borrowings` page. `test` (164/164), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
