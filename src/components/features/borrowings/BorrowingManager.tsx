@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Loader2,
   PackageCheck,
   Plus,
@@ -298,6 +299,16 @@ export function BorrowingManager({
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const hasFilters = statusFilter !== "ALL" || overdueOnly;
 
+  const exportQuery = new URLSearchParams();
+  if (overdueOnly) {
+    exportQuery.set("overdueOnly", "true");
+  } else if (statusFilter !== "ALL") {
+    exportQuery.set("status", statusFilter);
+  }
+  const borrowingsExportHref = exportQuery.toString()
+    ? `/api/reports/borrowings?${exportQuery.toString()}`
+    : "/api/reports/borrowings";
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -312,26 +323,39 @@ export function BorrowingManager({
           </p>
         </div>
 
-        <Button
-          type="button"
-          onClick={() => {
-            setShowRequestForm((prev) => !prev);
-            setErrorMessage(null);
-            setStatusMessage(null);
-          }}
-        >
-          {showRequestForm ? (
-            <>
-              <X className="h-4 w-4" aria-hidden="true" />
-              <span>Close Request Form</span>
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Request Equipment</span>
-            </>
-          )}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isStaff ? (
+            <Button variant="outline" asChild>
+              <a
+                href={borrowingsExportHref}
+                download="labledger-borrowings.csv"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Export CSV</span>
+              </a>
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            onClick={() => {
+              setShowRequestForm((prev) => !prev);
+              setErrorMessage(null);
+              setStatusMessage(null);
+            }}
+          >
+            {showRequestForm ? (
+              <>
+                <X className="h-4 w-4" aria-hidden="true" />
+                <span>Close Request Form</span>
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Request Equipment</span>
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       {statusMessage ? (

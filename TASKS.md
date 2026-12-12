@@ -325,14 +325,14 @@ Stop and wait for my next instruction.
 
 ### F-08: CSV Reports Export
 
-- [ ] **T-038: F-08 — CSV utility & Report service + unit tests**
+- [x] **T-038: F-08 — CSV utility & Report service + unit tests**
   - **Goal:** Build RFC 4180 CSV serialization with spreadsheet formula-injection protection and report builders.
   - **Files:** `src/lib/csv.ts`, `src/server/services/report.service.ts`, `tests/unit/report.service.test.ts`
   - **Requirements:** Escape commas, quotes, and newlines properly; prefix cells starting with `=`, `+`, `-`, or `@` with `'`; build `generateInventoryCsv()` and `generateBorrowingsCsv()` (including computed `OVERDUE` status).
   - **Acceptance criteria:** Special characters and formula-injection strings are safely escaped.
   - **Tests:** Unit tests in `tests/unit/report.service.test.ts` testing quoting, newlines, and `=cmd` sanitization.
 
-- [ ] **T-039: F-08 — CSV Export API Route Handlers & UI buttons**
+- [x] **T-039: F-08 — CSV Export API Route Handlers & UI buttons**
   - **Goal:** Expose CSV download endpoints for Lab Assistants/Admins and add export buttons to the UI.
   - **Files:** `src/app/api/reports/inventory/route.ts`, `src/app/api/reports/borrowings/route.ts`, `src/app/(dashboard)/equipment/page.tsx`, `src/app/(dashboard)/borrowings/page.tsx`
   - **Requirements:** Restrict both routes to `LAB_ASSISTANT`+; return `Content-Type: text/csv; charset=utf-8` with `Content-Disposition: attachment; filename="..."`; show "Export CSV" buttons on `/equipment` and `/borrowings` for staff only.
@@ -343,7 +343,7 @@ Stop and wait for my next instruction.
 
 ### F-09: Audit Logs Viewer
 
-- [ ] **T-040: F-09 — Audit log query service, API & Admin UI**
+- [x] **T-040: F-09 — Audit log query service, API & Admin UI**
   - **Goal:** Allow Admins to inspect paginated, filterable system audit logs.
   - **Files:** `src/server/services/audit.service.ts`, `src/app/api/audit-logs/route.ts`, `src/app/(dashboard)/admin/audit-logs/page.tsx`, `src/components/features/admin/AuditLogTable.tsx`, `tests/unit/audit-query.test.ts`
   - **Requirements:** Add paginated `listAuditLogs` (filter by `entityType`, `action`, `actorId`) to `audit.service.ts`; expose `GET /api/audit-logs` (`ADMIN` only); render `/admin/audit-logs` with filters, pagination, and readable metadata display.
@@ -425,6 +425,9 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-035 | Done | Built `DamageStatusBadge`, `DamageReportForm` (React Hook Form + Zod, `?equipmentId=` pre-selection), `MaintenanceManager` (status filters, pagination, student reporting, staff Verify/Update Status & Resolve/Restore workflows with loading/empty/error states), and `/maintenance` Server Component. |
 | 2026-12-12 | T-036 | Done | Created `src/server/services/dashboard.service.ts` (`getDashboardSummary` excluding archived assets and computing role-scoped metrics/queues with `isOverdue`) and unit tests in `tests/unit/dashboard.service.test.ts`. |
 | 2026-12-12 | T-037 | Done | Added `GET /api/dashboard` (`requireUser()`), updated `/dashboard` with live KPI stat cards, role-aware summary metrics, admin shortcuts, and Student/Staff actionable queues, plus integration test in `tests/integration/dashboard.route.test.ts`. `test` (190/190), `lint`, and `build` passed. |
+| 2026-12-12 | T-038 | Done | Created RFC 4180 + formula-injection-safe `src/lib/csv.ts` (`escapeCsvCell`, `toCsvString`) and `src/server/services/report.service.ts` (`generateInventoryCsv`, `generateBorrowingsCsv` with computed `Overdue` flag), plus 5 unit tests in `tests/unit/csv-report.test.ts`. |
+| 2026-12-12 | T-039 | Done | Added `GET /api/reports/inventory` and `GET /api/reports/borrowings` (`LAB_ASSISTANT`+, `text/csv` attachment headers), added staff-only Export CSV buttons on `EquipmentCatalog` and `BorrowingManager`, and added 3 integration tests in `tests/integration/reports.route.test.ts`. |
+| 2026-12-12 | T-040 | Done | Added paginated, filterable `listAuditLogs` to `src/server/services/audit.service.ts` (preserving append-only/read-only immutability), added `GET /api/audit-logs` (`ADMIN`-only), built `AuditLogViewer` and `/admin/audit-logs`, and added unit/integration tests. `test` (201/201), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 

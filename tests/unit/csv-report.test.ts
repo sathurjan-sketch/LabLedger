@@ -1,0 +1,124 @@
+import { describe, expect, it, vi } from "vitest";
+import { escapeCsvCell, toCsvString } from "@/lib/csv";
+import {
+  generateBorrowingsCsv,
+  generateInventoryCsv,
+  type ReportDbClient,
+} from "@/server/services/report.service";
+
+const FIXED_NOW = new Date("2026-12-12T12:00:00.000Z");
+
+describe("CSV utility (src/lib/csv.ts)", () => {
+  it("escapes commas, double quotes, and newlines per RFC 4180", () => {
+    expect(escapeCsvCell("Oscilloscope, 100MHz")).toBe(
+      '"Oscilloscope, 100MHz"'
+    );
+    expect(escapeCsvCell('Bench "A"')).toBe('"Bench ""A"""');
+    expect(escapeCsvCell("Line 1\nLine 2")).toBe('"Line 1\nLine 2"');
+    expect(escapeCsvCell(null)).toBe("");
+    expect(escapeCsvCell(undefined)).toBe("");
+    expect(escapeCsvCell(FIXED_NOW)).toBe("2026-12-12T12:00:00.000Z");
+  });
+
+  it("neutralizes spreadsheet formula-injection prefixes (=, +, -, @, tab, CR)", () => {
+    expect(escapeCsvCell("=cmd|' /C calc'!A0")).toBe("'=cmd|' /C calc'!A0");
+    expect(escapeCsvCell("+SUM(A1:A5)")).toBe("'+SUM(A1:A5)");
+    expect(escapeCsvCell("-2+3")).toBe("'-2+3");
+    expect(escapeCsvCell("@HYPERLINK(\"http://evil\")")).toBe(
+      '"\'@HYPERLINK(""http://evil"")"'
+    );
+    expect(escapeCsvCell("\t=1+1")).toBe("'\t=1+1");
+    expect(escapeCsvCell("\r=1+1")).toBe('"\'\r=1+1"');
+  });
+
+  it("joins headers and rows with CRLF line endings", () => {
+    const csv = toCsvString(
+      ["Code", "Name"],
+      [
+        ["OSC-01", "Scope, Pro"],
+        ["DMM-02", "=1+1"],
+      ]
+    );
+    expect(csv).toBe('Code,Name\r\nOSC-01,"Scope, Pro"\r\nDMM-02,\'=1+1');
+  });
+});
+
+describe("Report service (F-08)", () => {
+  it("generates sanitized inventory CSV excluding archived items by default", async () => {
+    const findManyEquipment = vi.fn(async () => [
+      {
+        assetCode: "OSC-001",
+        name: '=HYPERLINK("http://bad"), Scope',
+        serialNumber: 'SN-"42"',
+        status: "AVAILABLE" as const,
+        isArchived: false,
+        createdAt: FIXED_NOW,
+        category: { name: "Oscilloscopes" },
+        location: { name: "Lab A" },
+      },
+    ]);
+
+    const client: ReportDbClient = {
+      equipment: { findMany: findManyEquipment },
+      borrowRequest: { findMany: vi.fn(async () => []) },
+    };
+
+    const csv = await generateInventoryCsv({}, { client });
+
+    expect(findManyEquipment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { isArchived: false },
+        orderBy: { assetCode: "asc" },
+      })
+    );
+
+    const lines = csv.split("\r\n");
+    expect(lines[0]).toBe(
+      "Asset Code,Name,Serial Number,Category,Location,Status,Archived,Created At"
+    );
+    expect(lines[1]).toBe(
+      'OSC-001,"\'=HYPERLINK(""http://bad""), Scope","SN-""42""",Oscilloscopes,Lab A,AVAILABLE,No,2026-12-12T12:00:00.000Z'
+    );
+  });
+
+  it("generates sanitized borrowings CSV with computed Overdue flag", async () => {
+    const findManyBorrowings = vi.fn(async () => [
+      {
+        id: "req_1",
+        status: "ISSUED" as const,
+        dueDate: new Date("2026-12-10T12:00:00.000Z"),
+        issuedAt: new Date("2026-12-08T12:00:00.000Z"),
+        returnedAt: null,
+        returnCondition: null,
+        createdAt: new Date("2026-12-08T10:00:00.000Z"),
+        equipment: { assetCode: "OSC-001", name: "Tektronix Scope" },
+        student: { name: "+Ada", email: "ada@uni.edu" },
+        approvedBy: { name: "Bob Staff" },
+        issuedBy: { name: "Bob Staff" },
+        returnedTo: null,
+      },
+    ]);
+
+    const client: ReportDbClient = {
+      equipment: { findMany: vi.fn(async () => []) },
+      borrowRequest: { findMany: findManyBorrowings },
+    };
+
+    const csv = await generateBorrowingsCsv(
+      { overdueOnly: true },
+      { client, now: () => FIXED_NOW }
+    );
+
+    expect(findManyBorrowings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: "ISSUED", dueDate: { lt: FIXED_NOW } },
+      })
+    );
+
+    const lines = csv.split("\r\n");
+    expect(lines[0]).toBe(
+      "Request ID,Asset Code,Equipment Name,Student Name,Student Email,Status,Overdue,Due Date,Approved By,Issued At,Returned At,Return Condition,Created At"
+    );
+    expect(lines[1]).toContain("'+Ada,ada@uni.edu,ISSUED,Yes,");
+  });
+});

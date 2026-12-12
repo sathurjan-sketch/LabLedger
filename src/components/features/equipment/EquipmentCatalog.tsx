@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Loader2,
   Package,
   Plus,
@@ -198,6 +199,23 @@ export function EquipmentCatalog({
     data.total === 0 ? 0 : (data.page - 1) * data.pageSize + 1;
   const endIndex = Math.min(data.total, data.page * data.pageSize);
 
+  const exportQuery = new URLSearchParams();
+  if (statusFilter !== "ALL") {
+    exportQuery.set("status", statusFilter);
+  }
+  if (categoryFilter !== "ALL") {
+    exportQuery.set("categoryId", categoryFilter);
+  }
+  if (locationFilter !== "ALL") {
+    exportQuery.set("locationId", locationFilter);
+  }
+  if (includeArchived) {
+    exportQuery.set("includeArchived", "true");
+  }
+  const inventoryExportHref = exportQuery.toString()
+    ? `/api/reports/inventory?${exportQuery.toString()}`
+    : "/api/reports/inventory";
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -212,25 +230,33 @@ export function EquipmentCatalog({
         </div>
 
         {canManageEquipment ? (
-          <Button
-            type="button"
-            onClick={() => {
-              setShowCreateForm((prev) => !prev);
-              setStatusMessage(null);
-            }}
-          >
-            {showCreateForm ? (
-              <>
-                <X className="h-4 w-4" aria-hidden="true" />
-                <span>Close Form</span>
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Add Equipment</span>
-              </>
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" asChild>
+              <a href={inventoryExportHref} download="labledger-inventory.csv">
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Export CSV</span>
+              </a>
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setShowCreateForm((prev) => !prev);
+                setStatusMessage(null);
+              }}
+            >
+              {showCreateForm ? (
+                <>
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  <span>Close Form</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Add Equipment</span>
+                </>
+              )}
+            </Button>
+          </div>
         ) : null}
       </div>
 

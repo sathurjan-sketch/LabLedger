@@ -1,0 +1,398 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Role } from "@prisma/client";
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  ScrollText,
+  Search,
+} from "lucide-react";
+import { EmptyState } from "@/components/features/layout/EmptyState";
+import { RoleBadge } from "@/components/features/layout/RoleBadge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+
+export interface SerializedAuditLogRow {
+  id: string;
+  actorId: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  metadata: unknown;
+  createdAt: string;
+  actor: {
+    id: string;
+    name: string;
+    email: string;
+    role: Role;
+  };
+}
+
+export interface SerializedAuditLogList {
+  items: SerializedAuditLogRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface AuditLogViewerProps {
+  initialData: SerializedAuditLogList;
+}
+
+interface AuditLogApiResponse {
+  data?: SerializedAuditLogList;
+  error?: { message?: string };
+}
+
+const ENTITY_TYPES = [
+  "User",
+  "Category",
+  "Location",
+  "Equipment",
+  "BorrowRequest",
+  "DamageReport",
+] as const;
+
+const SELECT_CLASS_NAME =
+  "flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+
+function formatTimestamp(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function formatMetadata(metadata: unknown): string {
+  if (metadata === null || metadata === undefined) {
+    return "—";
+  }
+  try {
+    return JSON.stringify(metadata, null, 2);
+  } catch {
+    return String(metadata);
+  }
+}
+
+export function AuditLogViewer({ initialData }: AuditLogViewerProps) {
+  const [data, setData] = useState<SerializedAuditLogList>(initialData);
+  const [entityType, setEntityType] = useState("ALL");
+  const [actionFilter, setActionFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(initialData.page);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isFirstRender = useRef(true);
+
+  const fetchLogs = useCallback(
+    async (
+      params: {
+        entityType: string;
+        action: string;
+        search: string;
+        page: number;
+      },
+      signal?: AbortSignal
+    ): Promise<void> => {
+      setIsLoading(true);
+      setErrorMessage(null);
+
+      try {
+        const query = new URLSearchParams({
+          page: String(params.page),
+          pageSize: String(initialData.pageSize),
+        });
+        if (params.entityType !== "ALL") {
+          query.set("entityType", params.entityType);
+        }
+        if (params.action.trim()) {
+          query.set("action", params.action.trim());
+        }
+        if (params.search.trim()) {
+          query.set("search", params.search.trim());
+        }
+
+        const response = await fetch(`/api/audit-logs?${query.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
+        const body = (await response.json()) as AuditLogApiResponse;
+
+        if (!response.ok || !body.data) {
+          setErrorMessage(
+            body.error?.message ?? "Could not load system audit logs."
+          );
+          return;
+        }
+
+        setData(body.data);
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        setErrorMessage("Network error while loading audit logs.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [initialData.pageSize]
+  );
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void fetchLogs(
+        { entityType, action: actionFilter, search, page },
+        controller.signal
+      );
+    }, 200);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [entityType, actionFilter, search, page, fetchLogs]);
+
+  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+  const hasFilters =
+    entityType !== "ALL" ||
+    actionFilter.trim().length > 0 ||
+    search.trim().length > 0;
+
+  function clearFilters(): void {
+    setEntityType("ALL");
+    setActionFilter("");
+    setSearch("");
+    setPage(1);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          System Audit Logs
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Immutable, append-only trail of critical laboratory inventory,
+          borrowing, maintenance, and access-control actions.
+        </p>
+      </div>
+
+      {errorMessage ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errorMessage}</span>
+        </div>
+      ) : null}
+
+      <Card className="bg-white">
+        <CardHeader className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="relative">
+              <label htmlFor="audit-search" className="sr-only">
+                Search actor, entity ID, or action
+              </label>
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <Input
+                id="audit-search"
+                type="search"
+                value={search}
+                placeholder="Search actor, entity ID, action..."
+                className="pl-9"
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="audit-entity-type" className="sr-only">
+                Filter by entity type
+              </label>
+              <select
+                id="audit-entity-type"
+                value={entityType}
+                onChange={(e) => {
+                  setEntityType(e.target.value);
+                  setPage(1);
+                }}
+                className={SELECT_CLASS_NAME}
+              >
+                <option value="ALL">All Entity Types</option>
+                {ENTITY_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="audit-action" className="sr-only">
+                Filter by exact action name
+              </label>
+              <Input
+                id="audit-action"
+                value={actionFilter}
+                placeholder="Exact action (e.g. ISSUE_EQUIPMENT)"
+                onChange={(e) => {
+                  setActionFilter(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          </div>
+
+          {hasFilters ? (
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={clearFilters}
+              >
+                Reset Filters
+              </Button>
+            </div>
+          ) : null}
+        </CardHeader>
+
+        <CardContent>
+          {isLoading ? (
+            <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-600">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Loading audit logs...</span>
+            </div>
+          ) : data.items.length === 0 ? (
+            <EmptyState
+              icon={<ScrollText className="h-6 w-6" aria-hidden="true" />}
+              title="No audit log entries found"
+              description={
+                hasFilters
+                  ? "No audit entries match the current filters."
+                  : "Critical system activity will be recorded here automatically."
+              }
+              action={
+                hasFilters ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={clearFilters}
+                  >
+                    Clear Filters
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b text-xs uppercase tracking-wide text-slate-500">
+                      <th className="py-2.5 pr-4 font-semibold">Timestamp</th>
+                      <th className="py-2.5 pr-4 font-semibold">Actor</th>
+                      <th className="py-2.5 pr-4 font-semibold">Action</th>
+                      <th className="py-2.5 pr-4 font-semibold">Entity</th>
+                      <th className="py-2.5 font-semibold">Metadata</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {data.items.map((log) => (
+                      <tr key={log.id} className="align-top">
+                        <td className="whitespace-nowrap py-3 pr-4 text-xs text-slate-600">
+                          {formatTimestamp(log.createdAt)}
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="font-medium text-slate-900">
+                            {log.actor.name}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {log.actor.email}
+                          </div>
+                          <div className="mt-1">
+                            <RoleBadge role={log.actor.role} />
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <Badge
+                            variant="outline"
+                            className="font-mono text-xs"
+                          >
+                            {log.action}
+                          </Badge>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="font-medium text-slate-900">
+                            {log.entityType}
+                          </div>
+                          <div className="font-mono text-xs text-slate-500">
+                            {log.entityId}
+                          </div>
+                        </td>
+                        <td className="py-3">
+                          <pre className="max-h-32 max-w-xs overflow-auto rounded bg-slate-50 p-2 font-mono text-xs text-slate-700">
+                            {formatMetadata(log.metadata)}
+                          </pre>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-col gap-2 border-t pt-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                  Page {data.page} of {totalPages} ({data.total} total entries)
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={data.page <= 1 || isLoading}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    <span>Previous</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={data.page >= totalPages || isLoading}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

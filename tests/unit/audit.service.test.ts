@@ -2,8 +2,11 @@ import type { AuditLog, Prisma, PrismaClient } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import * as auditService from "@/server/services/audit.service";
 import {
+  listAuditLogs,
   recordAuditLog,
   type AuditDbClient,
+  type AuditLogWithActor,
+  type AuditQueryDbClient,
   type RecordAuditLogInput,
 } from "@/server/services/audit.service";
 
@@ -133,10 +136,10 @@ describe("recordAuditLog", () => {
     expect(createdLog.action).toBe("ARCHIVE_EQUIPMENT");
   });
 
-  it("exposes append-only operations with no update or delete helpers", () => {
-    const exportedNames = Object.keys(auditService);
+  it("exposes append-only and read-only operations with no update or delete helpers", () => {
+    const exportedNames = Object.keys(auditService).sort();
 
-    expect(exportedNames).toEqual(["recordAuditLog"]);
+    expect(exportedNames).toEqual(["listAuditLogs", "recordAuditLog"]);
     expect(exportedNames.some((name) => /update|delete|remove/i.test(name))).toBe(
       false
     );
@@ -149,5 +152,67 @@ describe("recordAuditLog", () => {
     ): AuditDbClient | undefined => _rootClient ?? _txClient;
 
     expect(assertClientAssignable()).toBeUndefined();
+  });
+});
+
+describe("listAuditLogs (F-09)", () => {
+  it("applies entityType, action, actorId, search filters and pagination", async () => {
+    const sampleRow: AuditLogWithActor = {
+      id: "audit_1",
+      actorId: "admin_1",
+      action: "ISSUE_EQUIPMENT",
+      entityType: "BorrowRequest",
+      entityId: "borrow_99",
+      metadata: { equipmentId: "eq_1" },
+      createdAt: new Date("2026-12-12T10:00:00.000Z"),
+      actor: {
+        id: "admin_1",
+        name: "Dr. Admin",
+        email: "admin@uni.edu",
+        role: "ADMIN",
+      },
+    };
+
+    const findMany = vi.fn(async () => [sampleRow]);
+    const count = vi.fn(async () => 42);
+    const client: AuditQueryDbClient = {
+      auditLog: { findMany, count },
+    };
+
+    const result = await listAuditLogs(
+      {
+        entityType: "BorrowRequest",
+        action: "ISSUE_EQUIPMENT",
+        search: "borrow_99",
+        page: 2,
+        pageSize: 10,
+      },
+      { client }
+    );
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          entityType: "BorrowRequest",
+          action: "ISSUE_EQUIPMENT",
+          OR: [
+            { entityId: { contains: "borrow_99", mode: "insensitive" } },
+            { action: { contains: "borrow_99", mode: "insensitive" } },
+            { entityType: { contains: "borrow_99", mode: "insensitive" } },
+            { actor: { name: { contains: "borrow_99", mode: "insensitive" } } },
+            { actor: { email: { contains: "borrow_99", mode: "insensitive" } } },
+          ],
+        },
+        orderBy: { createdAt: "desc" },
+        skip: 10,
+        take: 10,
+      })
+    );
+    expect(result).toEqual({
+      items: [sampleRow],
+      total: 42,
+      page: 2,
+      pageSize: 10,
+    });
   });
 });
