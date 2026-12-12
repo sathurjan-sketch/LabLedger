@@ -148,14 +148,14 @@ Stop and wait for my next instruction.
   - **Acceptance criteria:** Unused categories/locations can be deleted; referenced ones throw `ConflictError`.
   - **Tests:** Unit tests covering duplicate names, `BR-08` delete guard, and `BR-09` audit logs.
 
-- [ ] **T-017: F-02 — Taxonomy API Route Handlers**
+- [x] **T-017: F-02 — Taxonomy API Route Handlers**
   - **Goal:** Expose endpoints for listing and managing categories and locations.
   - **Files:** `src/app/api/categories/route.ts`, `src/app/api/categories/[id]/route.ts`, `src/app/api/locations/route.ts`, `src/app/api/locations/[id]/route.ts`
   - **Requirements:** `GET` accessible to `STUDENT`+ (for filter dropdowns); `POST`, `PATCH`, `DELETE` restricted to `ADMIN`.
   - **Acceptance criteria:** Students can list categories/locations; only Admins can mutate them.
   - **Tests:** Route handler tests for authorization and `409` delete conflict.
 
-- [ ] **T-018: F-02 — Admin Taxonomy UI**
+- [x] **T-018: F-02 — Admin Taxonomy UI**
   - **Goal:** Build the `/admin/taxonomy` page for managing categories and lab locations.
   - **Files:** `src/app/(dashboard)/admin/taxonomy/page.tsx`, `src/components/features/admin/TaxonomyManager.tsx`
   - **Requirements:** Tabs or side-by-side cards for Categories and Lab Locations with create, edit, and delete dialogs using React Hook Form + Zod.
@@ -404,6 +404,8 @@ Stop and wait for my next instruction.
 | 2026-12-12 | T-014 | Done | Added `Category` and `Location` models to `prisma/schema.prisma`, created and applied non-destructive migration `20261212111500_add_category_location`. `prisma validate`, `prisma generate`, `prisma migrate status`, and `prisma migrate diff` verified up to date with zero drift. |
 | 2026-12-12 | T-015 | Done | Created `src/lib/validations/taxonomy.schema.ts` (`createCategorySchema`, `updateCategorySchema`, `createLocationSchema`, `updateLocationSchema` + inferred types) and 8 unit tests in `tests/unit/taxonomy.schema.test.ts`. `test`, `lint`, and `build` passed. |
 | 2026-12-12 | T-016 | Done | Implemented transactional CRUD services in `src/server/services/taxonomy.service.ts` for categories and locations with duplicate checks (`409`), `404` checks, `BR-08` delete guards (+ `P2003`), and `BR-09` audit logs, plus 16 unit tests in `tests/unit/taxonomy.service.test.ts`. `test` (101/101), `lint`, and `build` passed. |
+| 2026-12-12 | T-017 | Done | Added `/api/categories`, `/api/categories/[id]`, `/api/locations`, and `/api/locations/[id]` route handlers (`GET` for `STUDENT`+, `POST`/`PATCH`/`DELETE` for `ADMIN`) plus 8 integration tests in `tests/integration/taxonomy.route.test.ts`. `test` (109/109), `lint`, and `build` passed. |
+| 2026-12-12 | T-018 | Done | Built `TaxonomyManager` (tabbed Categories & Lab Locations create/inline-edit/confirm-delete using React Hook Form + Zod with loading, empty, and error states) and `/admin/taxonomy` Server Component enforcing `ADMIN`. `test` (109/109), `lint`, and `build` passed. |
 
 ## Known Issues / Blockers
 
