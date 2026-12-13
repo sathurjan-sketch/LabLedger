@@ -7,7 +7,7 @@ import type { AvailableEquipmentOption } from "@/components/features/borrowings/
 import { requireUser } from "@/lib/auth";
 import { UnauthorizedError } from "@/lib/errors";
 import { listBorrowRequests } from "@/server/services/borrowing.service";
-import { listEquipment } from "@/server/services/equipment.service";
+import { listEquipmentOptions } from "@/server/services/equipment.service";
 
 export const dynamic = "force-dynamic";
 
@@ -31,16 +31,14 @@ export default async function BorrowingsPage({
   const resolvedSearchParams = await searchParams;
   const defaultEquipmentId = resolvedSearchParams.equipmentId?.trim() || undefined;
 
-  const [borrowResult, availableEquipmentResult] = await Promise.all([
+  const [borrowResult, availableEquipmentRows] = await Promise.all([
     listBorrowRequests(
       { id: user.id, role: user.role },
       { page: 1, pageSize: 20 }
     ),
-    listEquipment({
+    listEquipmentOptions({
       status: "AVAILABLE",
-      includeArchived: false,
-      page: 1,
-      pageSize: 100,
+      limit: 100,
     }),
   ]);
 
@@ -77,11 +75,11 @@ export default async function BorrowingsPage({
   };
 
   const availableEquipment: AvailableEquipmentOption[] =
-    availableEquipmentResult.items.map((item) => ({
+    availableEquipmentRows.map((item) => ({
       id: item.id,
       assetCode: item.assetCode,
       name: item.name,
-      locationName: item.location.name,
+      locationName: item.locationName,
     }));
 
   return (

@@ -30,6 +30,7 @@ export function RecentlyAddedAssetsCard({
         </div>
         <Link
           href="/equipment"
+          prefetch={false}
           className="inline-flex items-center gap-1 text-xs font-medium text-[#356AE6] hover:underline"
         >
           <span>Browse All</span>
@@ -72,6 +73,7 @@ export function RecentlyAddedAssetsCard({
                   <td className="whitespace-nowrap px-4 py-2.5">
                     <Link
                       href={`/equipment/${asset.id}`}
+                      prefetch={false}
                       className="font-mono font-medium text-[#356AE6] hover:underline"
                     >
                       {asset.assetCode}
@@ -80,6 +82,7 @@ export function RecentlyAddedAssetsCard({
                   <td className="px-3 py-2.5 font-medium text-[#172335]">
                     <Link
                       href={`/equipment/${asset.id}`}
+                      prefetch={false}
                       className="hover:text-[#356AE6] hover:underline"
                     >
                       {asset.name}

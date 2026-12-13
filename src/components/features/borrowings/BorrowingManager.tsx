@@ -541,12 +541,14 @@ export function BorrowingManager({
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/equipment/${item.equipment.id}`}
+                            prefetch={false}
                             className="font-mono text-xs font-medium text-[#356AE6] hover:underline"
                           >
                             {item.equipment.assetCode}
                           </Link>
                           <Link
                             href={`/equipment/${item.equipment.id}`}
+                            prefetch={false}
                             className="font-medium text-[#172335] hover:text-[#356AE6] hover:underline"
                           >
                             {item.equipment.name}

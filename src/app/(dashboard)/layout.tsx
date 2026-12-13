@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClerkProvider, SignOutButton } from "@clerk/nextjs";
-import type { Role, User } from "@prisma/client";
+import type { User } from "@prisma/client";
 import { LogOut, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "@/components/features/layout/BrandLogo";
 import { Navbar } from "@/components/features/layout/Navbar";
@@ -74,14 +73,14 @@ interface SidebarCountRow {
   maintenance: bigint;
 }
 
-const getCachedSidebarCounts = unstable_cache(
-  async (userId: string, role: Role): Promise<SidebarCounts> => {
-    const isStudent = role === "STUDENT";
+async function getSidebarCounts(user: User): Promise<SidebarCounts> {
+  try {
+    const isStudent = user.role === "STUDENT";
     const rows = isStudent
       ? await db.$queryRaw<SidebarCountRow[]>`
           SELECT
-            (SELECT COUNT(*) FROM "BorrowRequest" WHERE "studentId" = ${userId} AND "status" IN ('PENDING', 'ISSUED')) AS borrowings,
-            (SELECT COUNT(*) FROM "DamageReport" WHERE "reportedById" = ${userId} AND "status" IN ('PENDING_VERIFICATION', 'VERIFIED', 'IN_REPAIR')) AS maintenance
+            (SELECT COUNT(*) FROM "BorrowRequest" WHERE "studentId" = ${user.id} AND "status" IN ('PENDING', 'ISSUED')) AS borrowings,
+            (SELECT COUNT(*) FROM "DamageReport" WHERE "reportedById" = ${user.id} AND "status" IN ('PENDING_VERIFICATION', 'VERIFIED', 'IN_REPAIR')) AS maintenance
         `
       : await db.$queryRaw<SidebarCountRow[]>`
           SELECT
@@ -93,14 +92,6 @@ const getCachedSidebarCounts = unstable_cache(
       borrowings: row ? Number(row.borrowings) : 0,
       maintenance: row ? Number(row.maintenance) : 0,
     };
-  },
-  ["sidebar-counts"],
-  { revalidate: 20, tags: ["sidebar-counts"] }
-);
-
-async function getSidebarCounts(user: User): Promise<SidebarCounts> {
-  try {
-    return await getCachedSidebarCounts(user.id, user.role);
   } catch {
     return {};
   }

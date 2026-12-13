@@ -9,9 +9,7 @@ export async function POST() {
     await resetDemoDatabase(admin.id);
 
     try {
-      revalidateTag("user-lookup");
       revalidateTag("taxonomy");
-      revalidateTag("sidebar-counts");
       revalidatePath("/dashboard");
       revalidatePath("/equipment");
       revalidatePath("/borrowings");

@@ -128,6 +128,7 @@ export function NeedsAttentionTable({
                     <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
                       <Link
                         href={`/equipment/${item.equipment.id}`}
+                        prefetch={false}
                         className="font-mono text-xs font-medium tabular-nums text-[#356AE6] hover:underline"
                       >
                         {item.equipment.assetCode}
@@ -137,6 +138,7 @@ export function NeedsAttentionTable({
                     <td className="px-3.5 py-2.5 align-middle">
                       <Link
                         href={`/equipment/${item.equipment.id}`}
+                        prefetch={false}
                         className="block font-medium text-[#172335] hover:text-[#356AE6] hover:underline"
                       >
                         {item.equipment.name}
@@ -196,6 +198,7 @@ export function NeedsAttentionTable({
                     <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle">
                       <Link
                         href={item.actionHref}
+                        prefetch={false}
                         className="inline-flex h-7 items-center rounded-[6px] border border-[#E1E6ED] bg-white px-2.5 text-xs font-medium text-[#172335] transition-colors hover:border-[#356AE6] hover:bg-[#F3F5F8] hover:text-[#356AE6]"
                       >
                         {item.actionLabel}

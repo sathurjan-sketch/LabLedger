@@ -1,4 +1,3 @@
-import { revalidateTag } from "next/cache";
 import type { Prisma, Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
@@ -66,14 +65,6 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-function invalidateUserLookupCache(): void {
-  try {
-    revalidateTag("user-lookup");
-  } catch {
-    // Ignore outside Next.js request/cache context (e.g. Vitest or CLI scripts)
-  }
-}
-
 export async function syncClerkUser(
   input: SyncClerkUserInput,
   options: SyncClerkUserOptions = {}
@@ -132,9 +123,6 @@ export async function syncClerkUser(
         return promotedUser;
       });
 
-      if (result.role !== existing.role) {
-        invalidateUserLookupCache();
-      }
       return result;
     }
 
@@ -216,7 +204,6 @@ export async function syncClerkUser(
       return createdUser;
     });
 
-    invalidateUserLookupCache();
     return syncedUser;
   } catch (error: unknown) {
     if (isUniqueConstraintError(error)) {
@@ -271,7 +258,6 @@ export async function promoteUserToAdminByEmail(
     return promotedUser;
   });
 
-  invalidateUserLookupCache();
   return promoted;
 }
 
@@ -315,7 +301,6 @@ export async function updateOwnProfile(
     return updatedUser;
   });
 
-  invalidateUserLookupCache();
   return updated;
 }
 
@@ -406,6 +391,5 @@ export async function updateUserByAdmin(
     return updatedUser;
   });
 
-  invalidateUserLookupCache();
   return updated;
 }

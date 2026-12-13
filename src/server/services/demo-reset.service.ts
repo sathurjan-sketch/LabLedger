@@ -51,8 +51,6 @@ export async function resetDemoDatabase(
   });
 
   try {
-    revalidateTag("user-lookup");
-    revalidateTag("sidebar-counts");
     revalidateTag("taxonomy");
   } catch {
     // Ignore outside Next.js request/cache context (e.g. Vitest or CLI scripts)

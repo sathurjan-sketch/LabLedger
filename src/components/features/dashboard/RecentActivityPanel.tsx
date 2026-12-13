@@ -101,6 +101,7 @@ export function RecentActivityPanel({
         </div>
         <Link
           href={viewAllHref}
+          prefetch={false}
           className="inline-flex items-center gap-1 text-xs font-medium text-[#356AE6] hover:underline"
         >
           <span>{viewAllLabel}</span>
@@ -166,6 +167,7 @@ export function RecentActivityPanel({
                     <div className="mt-1.5 flex items-center gap-1.5 text-xs">
                       <Link
                         href={`/equipment/${entry.asset.id}`}
+                        prefetch={false}
                         className="inline-flex max-w-full items-center gap-1.5 truncate rounded-[4px] border border-[#E1E6ED] bg-[#F3F5F8] px-1.5 py-0.5 text-[11px] transition-colors hover:border-[#356AE6] hover:bg-white"
                       >
                         <span className="font-mono font-medium text-[#356AE6]">

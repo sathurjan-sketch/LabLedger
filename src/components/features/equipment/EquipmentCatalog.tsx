@@ -601,6 +601,7 @@ export function EquipmentCatalog({
                           <td className="whitespace-nowrap px-3 py-2.5">
                             <Link
                               href={`/equipment/${item.id}`}
+                              prefetch={false}
                               className="font-mono text-xs font-medium tabular-nums text-[#356AE6] hover:underline"
                             >
                               {item.assetCode}
@@ -611,6 +612,7 @@ export function EquipmentCatalog({
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
                                 href={`/equipment/${item.id}`}
+                                prefetch={false}
                                 className="font-medium text-[#172335] hover:text-[#356AE6] hover:underline"
                               >
                                 {item.name}
@@ -661,7 +663,10 @@ export function EquipmentCatalog({
                                 className="h-7 rounded-[6px] px-2.5 text-xs"
                                 asChild
                               >
-                                <Link href={`/equipment/${item.id}`}>
+                                <Link
+                                  href={`/equipment/${item.id}`}
+                                  prefetch={false}
+                                >
                                   <QrCode
                                     className="h-3.5 w-3.5"
                                     aria-hidden="true"
@@ -679,6 +684,7 @@ export function EquipmentCatalog({
                                 >
                                   <Link
                                     href={`/borrowings?equipmentId=${item.id}`}
+                                    prefetch={false}
                                   >
                                     <ArrowLeftRight
                                       className="h-3.5 w-3.5"
@@ -706,6 +712,7 @@ export function EquipmentCatalog({
                         <div className="flex items-start justify-between gap-2">
                           <Link
                             href={`/equipment/${item.id}`}
+                            prefetch={false}
                             className="font-mono text-xs font-semibold text-[#356AE6] hover:underline"
                           >
                             {item.assetCode}
@@ -730,6 +737,7 @@ export function EquipmentCatalog({
                         <div>
                           <Link
                             href={`/equipment/${item.id}`}
+                            prefetch={false}
                             className="block text-sm font-semibold text-[#172335] hover:text-[#356AE6] hover:underline"
                           >
                             {item.name}
@@ -767,7 +775,10 @@ export function EquipmentCatalog({
                             className="h-7 rounded-[6px] px-2.5 text-xs"
                             asChild
                           >
-                            <Link href={`/equipment/${item.id}`}>
+                            <Link
+                              href={`/equipment/${item.id}`}
+                              prefetch={false}
+                            >
                               <ExternalLink
                                 className="h-3 w-3"
                                 aria-hidden="true"
@@ -781,7 +792,10 @@ export function EquipmentCatalog({
                             className="h-7 rounded-[6px] px-2.5 text-xs"
                             asChild
                           >
-                            <Link href={`/equipment/${item.id}`}>
+                            <Link
+                              href={`/equipment/${item.id}`}
+                              prefetch={false}
+                            >
                               <QrCode
                                 className="h-3 w-3"
                                 aria-hidden="true"
@@ -798,7 +812,10 @@ export function EquipmentCatalog({
                             className="h-7 rounded-[6px] border-[#356AE6]/25 bg-[#356AE6]/10 px-2.5 text-xs text-[#356AE6] hover:bg-[#356AE6]/15"
                             asChild
                           >
-                            <Link href={`/borrowings?equipmentId=${item.id}`}>
+                            <Link
+                              href={`/borrowings?equipmentId=${item.id}`}
+                              prefetch={false}
+                            >
                               <ArrowLeftRight
                                 className="h-3 w-3"
                                 aria-hidden="true"

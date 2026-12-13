@@ -6,7 +6,7 @@ import {
 } from "@/components/features/maintenance/MaintenanceManager";
 import { requireUser } from "@/lib/auth";
 import { UnauthorizedError } from "@/lib/errors";
-import { listEquipment } from "@/server/services/equipment.service";
+import { listEquipmentOptions } from "@/server/services/equipment.service";
 import { listDamageReports } from "@/server/services/maintenance.service";
 
 export const dynamic = "force-dynamic";
@@ -32,15 +32,13 @@ export default async function MaintenancePage({
   const defaultEquipmentId =
     resolvedSearchParams.equipmentId?.trim() || undefined;
 
-  const [reportsResult, equipmentResult] = await Promise.all([
+  const [reportsResult, equipmentRows] = await Promise.all([
     listDamageReports(
       { id: user.id, role: user.role },
       { page: 1, pageSize: 20 }
     ),
-    listEquipment({
-      includeArchived: false,
-      page: 1,
-      pageSize: 100,
+    listEquipmentOptions({
+      limit: 100,
     }),
   ]);
 
@@ -81,12 +79,12 @@ export default async function MaintenancePage({
     })),
   };
 
-  const equipmentList: MaintenanceEquipmentOption[] = equipmentResult.items.map(
+  const equipmentList: MaintenanceEquipmentOption[] = equipmentRows.map(
     (item) => ({
       id: item.id,
       assetCode: item.assetCode,
       name: item.name,
-      locationName: item.location.name,
+      locationName: item.locationName,
       status: item.status,
     })
   );

@@ -1,4 +1,10 @@
-import type { Category, Equipment, Location, Prisma } from "@prisma/client";
+import type {
+  Category,
+  Equipment,
+  EquipmentStatus,
+  Location,
+  Prisma,
+} from "@prisma/client";
 import { db } from "@/lib/db";
 import {
   CORE_DEMO_ASSET_PROTECTED_MESSAGE,
@@ -55,6 +61,14 @@ export interface ListEquipmentResult {
   total: number;
   page: number;
   pageSize: number;
+}
+
+export interface EquipmentOptionItem {
+  id: string;
+  assetCode: string;
+  name: string;
+  status: EquipmentStatus;
+  locationName: string;
 }
 
 export type EquipmentTransactionClient = Pick<
@@ -167,6 +181,40 @@ export async function listEquipment(
     page,
     pageSize,
   };
+}
+
+export async function listEquipmentOptions(
+  filters: { status?: EquipmentStatus; limit?: number } = {},
+  options: Pick<EquipmentServiceOptions, "client"> = {}
+): Promise<EquipmentOptionItem[]> {
+  const client: EquipmentDbClient = options.client ?? db;
+  const rows = await client.equipment.findMany({
+    where: {
+      isArchived: false,
+      ...(filters.status !== undefined ? { status: filters.status } : {}),
+    },
+    select: {
+      id: true,
+      assetCode: true,
+      name: true,
+      status: true,
+      location: {
+        select: {
+          name: true,
+        },
+      },
+    },
+    orderBy: { assetCode: "asc" },
+    take: filters.limit ?? 100,
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    assetCode: row.assetCode,
+    name: row.name,
+    status: row.status,
+    locationName: row.location.name,
+  }));
 }
 
 export async function getEquipmentById(

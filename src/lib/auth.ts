@@ -1,5 +1,4 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
 import type { Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -137,63 +136,13 @@ export function createAuthHelpers(deps: AuthDependencies) {
   };
 }
 
-export const USER_LOOKUP_CACHE_TAG = "user-lookup";
-
-function hydrateCachedUser(user: User | null): User | null {
-  if (!user) {
-    return null;
-  }
-  return {
-    ...user,
-    createdAt:
-      user.createdAt instanceof Date
-        ? user.createdAt
-        : new Date(user.createdAt),
-    updatedAt:
-      user.updatedAt instanceof Date
-        ? user.updatedAt
-        : new Date(user.updatedAt),
-  };
-}
-
-const getCachedUserByClerkId = unstable_cache(
-  async (clerkId: string): Promise<User | null> =>
-    db.user.findUnique({ where: { clerkId } }),
-  ["user-by-clerk-id"],
-  { revalidate: 30, tags: [USER_LOOKUP_CACHE_TAG] }
-);
-
 const defaultAuthHelpers = createAuthHelpers({
   getClerkUserId: async () => {
     const { userId } = await auth();
     return userId;
   },
-  findUserByClerkId: async (clerkId: string): Promise<User | null> => {
-    let cachedUser: User | null;
-    try {
-      cachedUser = hydrateCachedUser(await getCachedUserByClerkId(clerkId));
-    } catch {
-      return db.user.findUnique({ where: { clerkId } });
-    }
-
-    if (!cachedUser) {
-      return db.user.findUnique({ where: { clerkId } });
-    }
-
-    const configuredAdminEmail = (process.env.INITIAL_ADMIN_EMAIL ?? "")
-      .trim()
-      .toLowerCase();
-    if (
-      cachedUser.role !== "ADMIN" &&
-      cachedUser.isActive &&
-      configuredAdminEmail.length > 0 &&
-      cachedUser.email.trim().toLowerCase() === configuredAdminEmail
-    ) {
-      return db.user.findUnique({ where: { clerkId } });
-    }
-
-    return cachedUser;
-  },
+  findUserByClerkId: async (clerkId: string): Promise<User | null> =>
+    db.user.findUnique({ where: { clerkId } }),
   syncMissingUser: async (clerkId: string) => {
     const { currentUser } = await import("@clerk/nextjs/server");
     const clerkUser = await currentUser();

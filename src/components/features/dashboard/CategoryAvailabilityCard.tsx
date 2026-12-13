@@ -29,6 +29,7 @@ export function CategoryAvailabilityCard({
         </div>
         <Link
           href="/equipment"
+          prefetch={false}
           className="inline-flex items-center gap-1 text-xs font-medium text-[#356AE6] hover:underline"
         >
           <span>Full Inventory</span>

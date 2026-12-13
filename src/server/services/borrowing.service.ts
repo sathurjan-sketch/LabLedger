@@ -1,4 +1,3 @@
-import { revalidateTag } from "next/cache";
 import type {
   BorrowRequest,
   Category,
@@ -133,14 +132,6 @@ const BORROW_INCLUDE = {
   returnedTo: { select: USER_SUMMARY_SELECT },
 } as const;
 
-function invalidateSidebarCountsCache(): void {
-  try {
-    revalidateTag("sidebar-counts");
-  } catch {
-    // Ignore outside Next.js request/cache context (e.g. Vitest)
-  }
-}
-
 export async function listBorrowRequests(
   actor: { id: string; role: Role },
   filters: BorrowFilterInput,
@@ -256,7 +247,6 @@ export async function createBorrowRequest(
     return created;
   });
 
-  invalidateSidebarCountsCache();
   return createdRequest;
 }
 
@@ -302,7 +292,6 @@ export async function cancelBorrowRequest(
     return updated;
   });
 
-  invalidateSidebarCountsCache();
   return cancelled;
 }
 
@@ -369,7 +358,6 @@ export async function approveBorrowRequest(
     return updated;
   });
 
-  invalidateSidebarCountsCache();
   return approved;
 }
 
@@ -419,7 +407,6 @@ export async function rejectBorrowRequest(
     return updated;
   });
 
-  invalidateSidebarCountsCache();
   return rejected;
 }
 
@@ -492,7 +479,6 @@ export async function issueBorrowRequest(
     return updated;
   });
 
-  invalidateSidebarCountsCache();
   return issued;
 }
 
@@ -602,6 +588,5 @@ export async function returnBorrowRequest(
     return updated;
   });
 
-  invalidateSidebarCountsCache();
   return returned;
 }

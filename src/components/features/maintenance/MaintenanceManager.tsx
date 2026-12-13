@@ -533,12 +533,14 @@ export function MaintenanceManager({
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/equipment/${report.equipment.id}`}
+                          prefetch={false}
                           className="font-mono text-xs font-medium text-[#356AE6] hover:underline"
                         >
                           {report.equipment.assetCode}
                         </Link>
                         <Link
                           href={`/equipment/${report.equipment.id}`}
+                          prefetch={false}
                           className="text-sm font-semibold text-[#172335] hover:text-[#356AE6] hover:underline"
                         >
                           {report.equipment.name}

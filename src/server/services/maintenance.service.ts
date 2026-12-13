@@ -1,4 +1,3 @@
-import { revalidateTag } from "next/cache";
 import type {
   Category,
   DamageReport,
@@ -92,14 +91,6 @@ const OPEN_DAMAGE_STATUSES: DamageStatus[] = [
 
 function isLabStaff(role: Role): boolean {
   return role === "LAB_ASSISTANT" || role === "ADMIN";
-}
-
-function invalidateSidebarCountsCache(): void {
-  try {
-    revalidateTag("sidebar-counts");
-  } catch {
-    // Ignore outside Next.js request/cache context (e.g. Vitest)
-  }
 }
 
 export async function listDamageReports(
@@ -206,7 +197,6 @@ export async function createDamageReport(
     return created;
   });
 
-  invalidateSidebarCountsCache();
   return createdReport;
 }
 
@@ -276,7 +266,6 @@ export async function verifyDamageReport(
     return updated;
   });
 
-  invalidateSidebarCountsCache();
   return verified;
 }
 
@@ -348,6 +337,5 @@ export async function resolveDamageReport(
     return updated;
   });
 
-  invalidateSidebarCountsCache();
   return resolved;
 }

@@ -43,6 +43,7 @@ export default async function MarketingPage() {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             href="/"
+            prefetch={false}
             className="rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25"
           >
             <BrandLogo size="md" variant="light" />
@@ -73,11 +74,15 @@ export default async function MarketingPage() {
             </span>
 
             <Button variant="ghost" size="sm" asChild>
-              <Link href="/sign-in">Sign In</Link>
+              <Link href="/sign-in" prefetch={false}>
+                Sign In
+              </Link>
             </Button>
 
             <Button size="sm" asChild>
-              <Link href="/sign-up">Get Started</Link>
+              <Link href="/sign-up" prefetch={false}>
+                Get Started
+              </Link>
             </Button>
           </div>
         </div>
@@ -105,14 +110,16 @@ export default async function MarketingPage() {
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Button size="lg" asChild>
-              <Link href="/dashboard">
+              <Link href="/dashboard" prefetch={false}>
                 <span>Open LabLedger</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>
 
             <Button size="lg" variant="outline" asChild>
-              <Link href="/sign-in">Sign In with Lab Account</Link>
+              <Link href="/sign-in" prefetch={false}>
+                Sign In with Lab Account
+              </Link>
             </Button>
           </div>
 
@@ -140,6 +147,7 @@ export default async function MarketingPage() {
             </a>
             <Link
               href="/equipment"
+              prefetch={false}
               className="inline-flex items-center rounded-[4px] border border-[#356AE6]/25 bg-[#356AE6]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[#356AE6] transition-colors hover:bg-[#356AE6]/15"
             >
               Asset Registry

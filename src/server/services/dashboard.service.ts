@@ -307,6 +307,118 @@ function mapBorrowRow(
   };
 }
 
+interface DashboardAggregateCountsRow {
+  totalEquipment: bigint;
+  availableEquipment: bigint;
+  borrowedEquipment: bigint;
+  damagedOrMaintenanceEquipment: bigint;
+  activeLoans: bigint;
+  pendingApprovals: bigint;
+  overdueLoans: bigint;
+  openDamageReports: bigint;
+  pendingVerificationReports: bigint;
+}
+
+async function fetchDashboardCountsViaRawSql(
+  actor: { id: string; role: Role },
+  now: Date
+): Promise<{
+  inventory: DashboardSummary["inventory"];
+  metrics: DashboardSummary["metrics"];
+}> {
+  const isStudent = actor.role === "STUDENT";
+  const rows = isStudent
+    ? await db.$queryRaw<DashboardAggregateCountsRow[]>`
+        SELECT
+          e.total_equipment AS "totalEquipment",
+          e.available_equipment AS "availableEquipment",
+          e.borrowed_equipment AS "borrowedEquipment",
+          e.damaged_or_maintenance_equipment AS "damagedOrMaintenanceEquipment",
+          b.active_loans AS "activeLoans",
+          b.pending_approvals AS "pendingApprovals",
+          b.overdue_loans AS "overdueLoans",
+          d.open_damage_reports AS "openDamageReports",
+          d.pending_verification_reports AS "pendingVerificationReports"
+        FROM (
+          SELECT
+            COUNT(*) FILTER (WHERE "isArchived" = false) AS total_equipment,
+            COUNT(*) FILTER (WHERE "isArchived" = false AND "status" = 'AVAILABLE') AS available_equipment,
+            COUNT(*) FILTER (WHERE "isArchived" = false AND "status" = 'BORROWED') AS borrowed_equipment,
+            COUNT(*) FILTER (WHERE "isArchived" = false AND "status" IN ('DAMAGED', 'IN_MAINTENANCE')) AS damaged_or_maintenance_equipment
+          FROM "Equipment"
+        ) e,
+        (
+          SELECT
+            COUNT(*) FILTER (WHERE "status" = 'ISSUED') AS active_loans,
+            COUNT(*) FILTER (WHERE "status" = 'PENDING') AS pending_approvals,
+            COUNT(*) FILTER (WHERE "status" = 'ISSUED' AND "dueDate" < ${now}) AS overdue_loans
+          FROM "BorrowRequest"
+          WHERE "studentId" = ${actor.id}
+        ) b,
+        (
+          SELECT
+            COUNT(*) FILTER (WHERE "status" IN ('PENDING_VERIFICATION', 'VERIFIED', 'IN_REPAIR')) AS open_damage_reports,
+            COUNT(*) FILTER (WHERE "status" = 'PENDING_VERIFICATION') AS pending_verification_reports
+          FROM "DamageReport"
+          WHERE "reportedById" = ${actor.id}
+        ) d
+      `
+    : await db.$queryRaw<DashboardAggregateCountsRow[]>`
+        SELECT
+          e.total_equipment AS "totalEquipment",
+          e.available_equipment AS "availableEquipment",
+          e.borrowed_equipment AS "borrowedEquipment",
+          e.damaged_or_maintenance_equipment AS "damagedOrMaintenanceEquipment",
+          b.active_loans AS "activeLoans",
+          b.pending_approvals AS "pendingApprovals",
+          b.overdue_loans AS "overdueLoans",
+          d.open_damage_reports AS "openDamageReports",
+          d.pending_verification_reports AS "pendingVerificationReports"
+        FROM (
+          SELECT
+            COUNT(*) FILTER (WHERE "isArchived" = false) AS total_equipment,
+            COUNT(*) FILTER (WHERE "isArchived" = false AND "status" = 'AVAILABLE') AS available_equipment,
+            COUNT(*) FILTER (WHERE "isArchived" = false AND "status" = 'BORROWED') AS borrowed_equipment,
+            COUNT(*) FILTER (WHERE "isArchived" = false AND "status" IN ('DAMAGED', 'IN_MAINTENANCE')) AS damaged_or_maintenance_equipment
+          FROM "Equipment"
+        ) e,
+        (
+          SELECT
+            COUNT(*) FILTER (WHERE "status" = 'ISSUED') AS active_loans,
+            COUNT(*) FILTER (WHERE "status" = 'PENDING') AS pending_approvals,
+            COUNT(*) FILTER (WHERE "status" = 'ISSUED' AND "dueDate" < ${now}) AS overdue_loans
+          FROM "BorrowRequest"
+        ) b,
+        (
+          SELECT
+            COUNT(*) FILTER (WHERE "status" IN ('PENDING_VERIFICATION', 'VERIFIED', 'IN_REPAIR')) AS open_damage_reports,
+            COUNT(*) FILTER (WHERE "status" = 'PENDING_VERIFICATION') AS pending_verification_reports
+          FROM "DamageReport"
+        ) d
+      `;
+
+  const row = rows[0];
+  return {
+    inventory: {
+      totalEquipment: row ? Number(row.totalEquipment) : 0,
+      availableEquipment: row ? Number(row.availableEquipment) : 0,
+      borrowedEquipment: row ? Number(row.borrowedEquipment) : 0,
+      damagedOrMaintenanceEquipment: row
+        ? Number(row.damagedOrMaintenanceEquipment)
+        : 0,
+    },
+    metrics: {
+      overdueLoans: row ? Number(row.overdueLoans) : 0,
+      activeLoans: row ? Number(row.activeLoans) : 0,
+      pendingApprovals: row ? Number(row.pendingApprovals) : 0,
+      openDamageReports: row ? Number(row.openDamageReports) : 0,
+      pendingVerificationReports: row
+        ? Number(row.pendingVerificationReports)
+        : 0,
+    },
+  };
+}
+
 export async function getDashboardSummary(
   actor: { id: string; role: Role },
   options: DashboardServiceOptions = {}
@@ -315,6 +427,79 @@ export async function getDashboardSummary(
     options.client ?? (db as unknown as DashboardDbClient);
   const now = (options.now ?? (() => new Date()))();
   const isStudent = actor.role === "STUDENT";
+
+  if (!options.client) {
+    if (isStudent) {
+      const [aggregates, overdueRows, recentRows] = await Promise.all([
+        fetchDashboardCountsViaRawSql(actor, now),
+        client.borrowRequest.findMany({
+          where: {
+            studentId: actor.id,
+            status: "ISSUED",
+            dueDate: { lt: now },
+          },
+          select: BORROW_QUEUE_SELECT,
+          orderBy: { dueDate: "asc" },
+          take: QUEUE_LIMIT,
+        }),
+        client.borrowRequest.findMany({
+          where: { studentId: actor.id },
+          select: BORROW_QUEUE_SELECT,
+          orderBy: { createdAt: "desc" },
+          take: QUEUE_LIMIT,
+        }),
+      ]);
+
+      return {
+        roleScope: "STUDENT",
+        inventory: aggregates.inventory,
+        metrics: aggregates.metrics,
+        queues: {
+          overdueLoanItems: overdueRows.map((row) => mapBorrowRow(row, now)),
+          recentBorrowRequests: recentRows.map((row) => mapBorrowRow(row, now)),
+          pendingApprovalItems: [],
+          pendingDamageReports: [],
+        },
+      };
+    }
+
+    const [aggregates, overdueRows, pendingApprovalRows, pendingDamageRows] =
+      await Promise.all([
+        fetchDashboardCountsViaRawSql(actor, now),
+        client.borrowRequest.findMany({
+          where: { status: "ISSUED", dueDate: { lt: now } },
+          select: BORROW_QUEUE_SELECT,
+          orderBy: { dueDate: "asc" },
+          take: QUEUE_LIMIT,
+        }),
+        client.borrowRequest.findMany({
+          where: { status: "PENDING" },
+          select: BORROW_QUEUE_SELECT,
+          orderBy: { createdAt: "asc" },
+          take: QUEUE_LIMIT,
+        }),
+        client.damageReport.findMany({
+          where: { status: "PENDING_VERIFICATION" },
+          select: DAMAGE_QUEUE_SELECT,
+          orderBy: { createdAt: "asc" },
+          take: QUEUE_LIMIT,
+        }),
+      ]);
+
+    return {
+      roleScope: "STAFF",
+      inventory: aggregates.inventory,
+      metrics: aggregates.metrics,
+      queues: {
+        overdueLoanItems: overdueRows.map((row) => mapBorrowRow(row, now)),
+        recentBorrowRequests: [],
+        pendingApprovalItems: pendingApprovalRows.map((row) =>
+          mapBorrowRow(row, now)
+        ),
+        pendingDamageReports: pendingDamageRows,
+      },
+    };
+  }
 
   if (isStudent) {
     const [

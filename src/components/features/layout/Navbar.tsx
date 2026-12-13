@@ -205,6 +205,7 @@ export function Navbar({ userName, userEmail, role, counts }: NavbarProps) {
 
           <Link
             href="/dashboard"
+            prefetch={false}
             className="rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25 lg:hidden"
           >
             <BrandLogo size="sm" variant="light" />
@@ -216,6 +217,7 @@ export function Navbar({ userName, userEmail, role, counts }: NavbarProps) {
           >
             <Link
               href="/dashboard"
+              prefetch={false}
               className="text-[#64748B] transition-colors hover:text-[#172335]"
             >
               LabLedger
@@ -317,7 +319,7 @@ export function Navbar({ userName, userEmail, role, counts }: NavbarProps) {
               className="h-8 rounded-[6px] bg-[#356AE6] px-3 text-xs font-medium text-white hover:bg-[#2857C8]"
               asChild
             >
-              <Link href="/equipment?create=1">
+              <Link href="/equipment?create=1" prefetch={false}>
                 <Plus className="h-3.5 w-3.5 stroke-[1.75]" aria-hidden="true" />
                 <span className="hidden sm:inline">Add Equipment</span>
               </Link>
@@ -398,6 +400,7 @@ export function Navbar({ userName, userEmail, role, counts }: NavbarProps) {
               <div className="flex items-center justify-between gap-2 pt-1">
                 <Link
                   href="/equipment"
+                  prefetch={false}
                   onClick={() => setQrModalOpen(false)}
                   className="text-xs font-medium text-[#64748B] hover:text-[#356AE6] hover:underline"
                 >
