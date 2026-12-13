@@ -95,7 +95,7 @@ const getCachedSidebarCounts = unstable_cache(
     };
   },
   ["sidebar-counts"],
-  { revalidate: 10, tags: ["sidebar-counts"] }
+  { revalidate: 20, tags: ["sidebar-counts"] }
 );
 
 async function getSidebarCounts(user: User): Promise<SidebarCounts> {

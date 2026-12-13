@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import type {
   BorrowRequest,
   Category,
@@ -132,6 +133,14 @@ const BORROW_INCLUDE = {
   returnedTo: { select: USER_SUMMARY_SELECT },
 } as const;
 
+function invalidateSidebarCountsCache(): void {
+  try {
+    revalidateTag("sidebar-counts");
+  } catch {
+    // Ignore outside Next.js request/cache context (e.g. Vitest)
+  }
+}
+
 export async function listBorrowRequests(
   actor: { id: string; role: Role },
   filters: BorrowFilterInput,
@@ -197,7 +206,7 @@ export async function createBorrowRequest(
 
   const normalizedPurpose = input.purpose?.trim() || null;
 
-  return client.$transaction(async (tx) => {
+  const createdRequest = await client.$transaction(async (tx) => {
     const equipment = await tx.equipment.findUnique({
       where: { id: input.equipmentId },
     });
@@ -246,6 +255,9 @@ export async function createBorrowRequest(
 
     return created;
   });
+
+  invalidateSidebarCountsCache();
+  return createdRequest;
 }
 
 export async function cancelBorrowRequest(
@@ -255,7 +267,7 @@ export async function cancelBorrowRequest(
 ): Promise<BorrowRequestWithRelations> {
   const client: BorrowingDbClient = options.client ?? db;
 
-  return client.$transaction(async (tx) => {
+  const cancelled = await client.$transaction(async (tx) => {
     const existing = await tx.borrowRequest.findUnique({
       where: { id: requestId },
     });
@@ -289,6 +301,9 @@ export async function cancelBorrowRequest(
 
     return updated;
   });
+
+  invalidateSidebarCountsCache();
+  return cancelled;
 }
 
 export async function approveBorrowRequest(
@@ -298,7 +313,7 @@ export async function approveBorrowRequest(
 ): Promise<BorrowRequestWithRelations> {
   const client: BorrowingDbClient = options.client ?? db;
 
-  return client.$transaction(async (tx) => {
+  const approved = await client.$transaction(async (tx) => {
     const existing = await tx.borrowRequest.findUnique({
       where: { id: requestId },
       include: { equipment: true },
@@ -353,6 +368,9 @@ export async function approveBorrowRequest(
 
     return updated;
   });
+
+  invalidateSidebarCountsCache();
+  return approved;
 }
 
 export async function rejectBorrowRequest(
@@ -364,7 +382,7 @@ export async function rejectBorrowRequest(
   const client: BorrowingDbClient = options.client ?? db;
   const reason = input.rejectionReason.trim();
 
-  return client.$transaction(async (tx) => {
+  const rejected = await client.$transaction(async (tx) => {
     const existing = await tx.borrowRequest.findUnique({
       where: { id: requestId },
     });
@@ -400,6 +418,9 @@ export async function rejectBorrowRequest(
 
     return updated;
   });
+
+  invalidateSidebarCountsCache();
+  return rejected;
 }
 
 export async function issueBorrowRequest(
@@ -410,7 +431,7 @@ export async function issueBorrowRequest(
   const client: BorrowingDbClient = options.client ?? db;
   const now = (options.now ?? (() => new Date()))();
 
-  return client.$transaction(async (tx) => {
+  const issued = await client.$transaction(async (tx) => {
     const existing = await tx.borrowRequest.findUnique({
       where: { id: requestId },
       include: { equipment: true },
@@ -470,6 +491,9 @@ export async function issueBorrowRequest(
 
     return updated;
   });
+
+  invalidateSidebarCountsCache();
+  return issued;
 }
 
 async function defaultOnDamagedReturn(
@@ -518,7 +542,7 @@ export async function returnBorrowRequest(
   const now = (options.now ?? (() => new Date()))();
   const normalizedNotes = input.returnNotes?.trim() || null;
 
-  return client.$transaction(async (tx) => {
+  const returned = await client.$transaction(async (tx) => {
     const existing = await tx.borrowRequest.findUnique({
       where: { id: requestId },
       include: { equipment: true },
@@ -577,4 +601,7 @@ export async function returnBorrowRequest(
 
     return updated;
   });
+
+  invalidateSidebarCountsCache();
+  return returned;
 }

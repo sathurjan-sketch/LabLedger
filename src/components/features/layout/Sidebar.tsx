@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
 import type { Role } from "@prisma/client";
 import {
@@ -105,7 +105,12 @@ export function SidebarNavList({
   onNavigate,
 }: SidebarNavListProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const isAdmin = role === "ADMIN";
+
+  const handlePrefetch = (href: string): void => {
+    router.prefetch(href);
+  };
 
   const workspaceItems = MAIN_NAV_ITEMS.filter(
     (item) => !item.adminOnly || isAdmin
@@ -132,6 +137,9 @@ export function SidebarNavList({
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
+              onMouseEnter={() => handlePrefetch(item.href)}
+              onFocus={() => handlePrefetch(item.href)}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
@@ -180,6 +188,9 @@ export function SidebarNavList({
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
+              onMouseEnter={() => handlePrefetch(item.href)}
+              onFocus={() => handlePrefetch(item.href)}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
@@ -212,11 +223,16 @@ export interface SidebarProps {
 }
 
 export function Sidebar({ role, userName, counts }: SidebarProps) {
+  const router = useRouter();
+
   return (
     <aside className="hidden w-60 shrink-0 border-r border-[#22354F] bg-[#16263B] text-slate-200 lg:flex lg:flex-col print:hidden">
       <div className="flex h-14 items-center border-b border-[#22354F] px-4">
         <Link
           href="/dashboard"
+          prefetch={false}
+          onMouseEnter={() => router.prefetch("/dashboard")}
+          onFocus={() => router.prefetch("/dashboard")}
           className="rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/50"
         >
           <BrandLogo size="md" variant="dark" />

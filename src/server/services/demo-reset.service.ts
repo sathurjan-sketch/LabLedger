@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import {
   seedDemoDataset,
@@ -43,9 +44,19 @@ export async function resetDemoDatabase(
   options: ResetDemoDatabaseOptions = {}
 ): Promise<DemoResetResult> {
   const client: DemoResetDbClient = options.client ?? db;
-  return seedDemoDataset(client, {
+  const result = await seedDemoDataset(client, {
     actorId,
     clerkIdsByKey: options.clerkIdsByKey,
     nowMs: options.nowMs,
   });
+
+  try {
+    revalidateTag("user-lookup");
+    revalidateTag("sidebar-counts");
+    revalidateTag("taxonomy");
+  } catch {
+    // Ignore outside Next.js request/cache context (e.g. Vitest or CLI scripts)
+  }
+
+  return result;
 }

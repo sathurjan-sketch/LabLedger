@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import type { Prisma, Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
@@ -65,6 +66,14 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+function invalidateUserLookupCache(): void {
+  try {
+    revalidateTag("user-lookup");
+  } catch {
+    // Ignore outside Next.js request/cache context (e.g. Vitest or CLI scripts)
+  }
+}
+
 export async function syncClerkUser(
   input: SyncClerkUserInput,
   options: SyncClerkUserOptions = {}
@@ -89,7 +98,7 @@ export async function syncClerkUser(
       existing.isActive &&
       matchesInitialAdmin
     ) {
-      return client.$transaction(async (tx) => {
+      const result = await client.$transaction(async (tx) => {
         const current = await tx.user.findUnique({
           where: { id: existing.id },
         });
@@ -122,13 +131,18 @@ export async function syncClerkUser(
 
         return promotedUser;
       });
+
+      if (result.role !== existing.role) {
+        invalidateUserLookupCache();
+      }
+      return result;
     }
 
     return existing;
   }
 
   try {
-    return await client.$transaction(async (tx) => {
+    const syncedUser = await client.$transaction(async (tx) => {
       const existingInTx = await tx.user.findUnique({
         where: { clerkId: input.clerkId },
       });
@@ -201,6 +215,9 @@ export async function syncClerkUser(
 
       return createdUser;
     });
+
+    invalidateUserLookupCache();
+    return syncedUser;
   } catch (error: unknown) {
     if (isUniqueConstraintError(error)) {
       const racedUser = await client.user.findUnique({
@@ -220,7 +237,7 @@ export async function promoteUserToAdminByEmail(
 ): Promise<User> {
   const normalizedTarget = normalizeEmail(email);
 
-  return client.$transaction(async (tx) => {
+  const promoted = await client.$transaction(async (tx) => {
     const existing = await tx.user.findFirst({
       where: {
         email: { equals: normalizedTarget, mode: "insensitive" },
@@ -253,6 +270,9 @@ export async function promoteUserToAdminByEmail(
 
     return promotedUser;
   });
+
+  invalidateUserLookupCache();
+  return promoted;
 }
 
 export async function updateOwnProfile(
@@ -262,7 +282,7 @@ export async function updateOwnProfile(
 ): Promise<User> {
   const trimmedName = input.name.trim();
 
-  return client.$transaction(async (tx) => {
+  const updated = await client.$transaction(async (tx) => {
     const existing = await tx.user.findUnique({
       where: { id: actorId },
     });
@@ -294,6 +314,9 @@ export async function updateOwnProfile(
 
     return updatedUser;
   });
+
+  invalidateUserLookupCache();
+  return updated;
 }
 
 export async function listUsers(
@@ -336,7 +359,7 @@ export async function updateUserByAdmin(
     );
   }
 
-  return client.$transaction(async (tx) => {
+  const updated = await client.$transaction(async (tx) => {
     const [existing, actor] = await Promise.all([
       tx.user.findUnique({
         where: { id: targetUserId },
@@ -382,4 +405,7 @@ export async function updateUserByAdmin(
 
     return updatedUser;
   });
+
+  invalidateUserLookupCache();
+  return updated;
 }

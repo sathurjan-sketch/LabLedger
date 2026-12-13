@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import type {
   Category,
   DamageReport,
@@ -93,6 +94,14 @@ function isLabStaff(role: Role): boolean {
   return role === "LAB_ASSISTANT" || role === "ADMIN";
 }
 
+function invalidateSidebarCountsCache(): void {
+  try {
+    revalidateTag("sidebar-counts");
+  } catch {
+    // Ignore outside Next.js request/cache context (e.g. Vitest)
+  }
+}
+
 export async function listDamageReports(
   actor: { id: string; role: Role },
   filters: DamageReportFilterInput,
@@ -146,7 +155,7 @@ export async function createDamageReport(
   const normalizedDescription = input.description.trim();
   const staffSubmission = isLabStaff(actor.role);
 
-  return client.$transaction(async (tx) => {
+  const createdReport = await client.$transaction(async (tx) => {
     const equipment = await tx.equipment.findUnique({
       where: { id: input.equipmentId },
     });
@@ -196,6 +205,9 @@ export async function createDamageReport(
 
     return created;
   });
+
+  invalidateSidebarCountsCache();
+  return createdReport;
 }
 
 export async function verifyDamageReport(
@@ -206,7 +218,7 @@ export async function verifyDamageReport(
 ): Promise<DamageReportWithRelations> {
   const client: MaintenanceDbClient = options.client ?? db;
 
-  return client.$transaction(async (tx) => {
+  const verified = await client.$transaction(async (tx) => {
     const existing = await tx.damageReport.findUnique({
       where: { id: reportId },
       include: { equipment: true },
@@ -263,6 +275,9 @@ export async function verifyDamageReport(
 
     return updated;
   });
+
+  invalidateSidebarCountsCache();
+  return verified;
 }
 
 export async function resolveDamageReport(
@@ -275,7 +290,7 @@ export async function resolveDamageReport(
   const now = (options.now ?? (() => new Date()))();
   const normalizedRepairNotes = input.repairNotes.trim();
 
-  return client.$transaction(async (tx) => {
+  const resolved = await client.$transaction(async (tx) => {
     const existing = await tx.damageReport.findUnique({
       where: { id: reportId },
       include: { equipment: true },
@@ -332,4 +347,7 @@ export async function resolveDamageReport(
 
     return updated;
   });
+
+  invalidateSidebarCountsCache();
+  return resolved;
 }
