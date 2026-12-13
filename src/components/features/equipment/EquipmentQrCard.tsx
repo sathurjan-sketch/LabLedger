@@ -63,6 +63,8 @@ export function EquipmentQrCard({
             alt={`QR code for ${assetCode} (${name})`}
             width={220}
             height={220}
+            loading="lazy"
+            decoding="async"
             unoptimized
             className="h-52 w-52"
           />
@@ -94,7 +96,7 @@ export function EquipmentQrCard({
         </Button>
         {canPrintLabel ? (
           <Button size="sm" asChild>
-            <Link href={`/equipment/${equipmentId}/print`}>
+            <Link href={`/equipment/${equipmentId}/print`} prefetch={false}>
               <Printer className="h-4 w-4" aria-hidden="true" />
               <span>Print QR Label</span>
             </Link>

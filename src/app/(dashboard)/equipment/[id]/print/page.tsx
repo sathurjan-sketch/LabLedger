@@ -48,7 +48,7 @@ export default async function EquipmentPrintPage({
     <div className="mx-auto max-w-xl space-y-6 print:m-0 print:max-w-none print:space-y-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Button variant="ghost" size="sm" asChild className="-ml-2">
-          <Link href={`/equipment/${equipment.id}`}>
+          <Link href={`/equipment/${equipment.id}`} prefetch={false}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back to Asset Details</span>
           </Link>
