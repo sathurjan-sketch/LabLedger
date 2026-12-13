@@ -4,6 +4,7 @@ export interface BrandLogoProps {
   size?: "sm" | "md" | "lg";
   variant?: "light" | "dark";
   showWordmark?: boolean;
+  collapsed?: boolean;
   className?: string;
 }
 
@@ -29,19 +30,27 @@ export function BrandLogo({
   size = "md",
   variant = "light",
   showWordmark = true,
+  collapsed = false,
   className,
 }: BrandLogoProps) {
   const isDark = variant === "dark";
+  const shouldShowWordmark = showWordmark && !collapsed;
 
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span
+      className={cn(
+        "inline-flex items-center",
+        shouldShowWordmark && "gap-2.5",
+        className
+      )}
+    >
       <span
         className={cn(
           "inline-flex shrink-0 items-center justify-center text-white",
           isDark
             ? "bg-[#356AE6] ring-1 ring-white/15"
             : "bg-[#16263B]",
-          ICON_BOX_SIZE[size]
+          collapsed ? "h-8 w-8 rounded-[6px]" : ICON_BOX_SIZE[size]
         )}
         aria-hidden="true"
       >
@@ -49,7 +58,7 @@ export function BrandLogo({
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className={SVG_SIZE[size]}
+          className={collapsed ? "h-4 w-4" : SVG_SIZE[size]}
         >
           <path
             d="M12 2.75L20 7.35V16.65L12 21.25L4 16.65V7.35L12 2.75Z"
@@ -72,7 +81,7 @@ export function BrandLogo({
           />
         </svg>
       </span>
-      {showWordmark ? (
+      {shouldShowWordmark ? (
         <span className="flex flex-col leading-none">
           <span
             className={cn(

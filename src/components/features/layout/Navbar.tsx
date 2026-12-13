@@ -537,7 +537,7 @@ export function Navbar({ userName, userEmail, role, counts }: NavbarProps) {
           />
           <div className="relative z-50 flex w-64 max-w-[85vw] flex-col border-r border-[#22354F] bg-[#16263B] text-slate-200">
             <div className="flex h-14 items-center justify-between border-b border-[#22354F] px-4">
-              <BrandLogo size="md" variant="dark" />
+              <BrandLogo size="md" variant="dark" collapsed={false} />
               <Button
                 type="button"
                 variant="ghost"
@@ -552,6 +552,7 @@ export function Navbar({ userName, userEmail, role, counts }: NavbarProps) {
             <SidebarNavList
               role={role}
               counts={counts}
+              collapsed={false}
               onNavigate={() => setMobileMenuOpen(false)}
             />
             <div className="border-t border-[#22354F] px-3 py-3">
