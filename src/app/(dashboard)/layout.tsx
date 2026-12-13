@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClerkProvider, SignOutButton } from "@clerk/nextjs";
 import type { User } from "@prisma/client";
-import { LogOut, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { BrandLogo } from "@/components/features/layout/BrandLogo";
+import { ClerkBridgeProvider } from "@/components/features/layout/ClerkBridge";
+import { DeactivatedSignOutButton } from "@/components/features/layout/DeactivatedSignOutButton";
 import { Navbar } from "@/components/features/layout/Navbar";
 import {
   Sidebar,
   type SidebarCounts,
 } from "@/components/features/layout/Sidebar";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -26,8 +25,6 @@ import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
 export const dynamic = "force-dynamic";
 
 function DeactivatedAccountView() {
-  const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
-
   return (
     <main className="ll-tech-grid flex min-h-screen flex-col items-center justify-center gap-6 bg-[#F3F5F8] p-4">
       <BrandLogo size="lg" variant="light" />
@@ -47,21 +44,7 @@ function DeactivatedAccountView() {
           mistake or need your access restored.
         </CardContent>
         <CardFooter className="flex justify-center">
-          {hasClerkKey ? (
-            <SignOutButton redirectUrl="/">
-              <Button variant="outline">
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>Sign Out</span>
-              </Button>
-            </SignOutButton>
-          ) : (
-            <Button variant="outline" asChild>
-              <Link href="/sign-in">
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>Sign Out</span>
-              </Link>
-            </Button>
-          )}
+          <DeactivatedSignOutButton />
         </CardFooter>
       </Card>
     </main>
@@ -120,53 +103,43 @@ export default async function DashboardLayout({
 
   const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
-  const wrapWithClerk = (node: ReactNode): ReactNode =>
-    hasClerkKey ? (
-      <ClerkProvider
-        prefetchUI={false}
-        signInUrl="/sign-in"
-        signUpUrl="/sign-up"
-        signInFallbackRedirectUrl="/dashboard"
-        signUpFallbackRedirectUrl="/dashboard"
-        afterSignOutUrl="/"
-      >
-        {node}
-      </ClerkProvider>
-    ) : (
-      node
-    );
-
   if (isDeactivated || !user) {
-    return wrapWithClerk(<DeactivatedAccountView />);
+    return (
+      <ClerkBridgeProvider hasClerkKey={hasClerkKey} eagerMount>
+        <DeactivatedAccountView />
+      </ClerkBridgeProvider>
+    );
   }
 
   const counts = await getSidebarCounts(user);
 
-  return wrapWithClerk(
-    <div className="flex min-h-screen bg-[#F3F5F8] text-[#172335]">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-[#16263B] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:outline-none focus:ring-2 focus:ring-[#356AE6]"
-      >
-        Skip to main content
-      </a>
-      <Sidebar
-        role={user.role}
-        userName={user.name}
-        userEmail={user.email}
-        counts={counts}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Navbar
+  return (
+    <ClerkBridgeProvider hasClerkKey={hasClerkKey}>
+      <div className="flex min-h-screen bg-[#F3F5F8] text-[#172335]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[6px] focus:bg-[#16263B] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:outline-none focus:ring-2 focus:ring-[#356AE6]"
+        >
+          Skip to main content
+        </a>
+        <Sidebar
+          role={user.role}
           userName={user.name}
           userEmail={user.email}
-          role={user.role}
           counts={counts}
         />
-        <main id="main-content" className="flex-1 p-4 sm:p-6">
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Navbar
+            userName={user.name}
+            userEmail={user.email}
+            role={user.role}
+            counts={counts}
+          />
+          <main id="main-content" className="flex-1 p-4 sm:p-6">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </ClerkBridgeProvider>
   );
 }

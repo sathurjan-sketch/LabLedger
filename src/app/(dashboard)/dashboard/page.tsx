@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import type { Role } from "@prisma/client";
 import { CategoryAvailabilityCard } from "@/components/features/dashboard/CategoryAvailabilityCard";
 import { NeedsAttentionTable } from "@/components/features/dashboard/NeedsAttentionTable";
 import { RecentActivityPanel } from "@/components/features/dashboard/RecentActivityPanel";
@@ -25,6 +27,61 @@ function formatHeaderDate(date: Date): string {
   });
 }
 
+async function DashboardOperationalSection({
+  userId,
+  userRole,
+}: {
+  userId: string;
+  userRole: Role;
+}) {
+  const isAdmin = userRole === "ADMIN";
+  const [operationalBreakdown, recentActivities] = await Promise.all([
+    getDashboardOperationalBreakdown(),
+    getRecentDashboardActivity({
+      id: userId,
+      role: userRole,
+    }),
+  ]);
+
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <div className="min-w-0 space-y-4 lg:col-span-7">
+        <CategoryAvailabilityCard
+          categories={operationalBreakdown.categoryAvailability}
+        />
+        <RecentlyAddedAssetsCard
+          assets={operationalBreakdown.recentlyAddedAssets}
+        />
+      </div>
+      <div className="min-w-0 lg:col-span-5">
+        <RecentActivityPanel
+          items={recentActivities}
+          viewAllHref={isAdmin ? "/admin/audit-logs" : "/borrowings"}
+          viewAllLabel={isAdmin ? "Audit Logs" : "All Activity"}
+        />
+      </div>
+    </div>
+  );
+}
+
+function OperationalSectionFallback() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading category availability and recent activity"
+      className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12"
+    >
+      <div className="min-w-0 space-y-4 lg:col-span-7">
+        <div className="h-[260px] animate-pulse rounded-[8px] border border-[#E1E6ED] bg-white" />
+        <div className="h-[240px] animate-pulse rounded-[8px] border border-[#E1E6ED] bg-white" />
+      </div>
+      <div className="min-w-0 lg:col-span-5">
+        <div className="h-[516px] animate-pulse rounded-[8px] border border-[#E1E6ED] bg-white" />
+      </div>
+    </div>
+  );
+}
+
 export default async function DashboardPage() {
   let user;
   try {
@@ -36,22 +93,15 @@ export default async function DashboardPage() {
     throw error;
   }
 
-  const isAdmin = user.role === "ADMIN";
   const isStudent = user.role === "STUDENT";
 
-  const [summary, operationalBreakdown, recentActivities, studentPendingDamage] =
-    await Promise.all([
-      getDashboardSummary({
-        id: user.id,
-        role: user.role,
-      }),
-      getDashboardOperationalBreakdown(),
-      getRecentDashboardActivity({
-        id: user.id,
-        role: user.role,
-      }),
-      isStudent ? getStudentPendingDamageReports(user.id) : Promise.resolve([]),
-    ]);
+  const [summary, studentPendingDamage] = await Promise.all([
+    getDashboardSummary({
+      id: user.id,
+      role: user.role,
+    }),
+    isStudent ? getStudentPendingDamageReports(user.id) : Promise.resolve([]),
+  ]);
 
   const isStaff = summary.roleScope === "STAFF";
   const needsAttentionItems = buildNeedsAttentionItems(
@@ -176,24 +226,10 @@ export default async function DashboardPage() {
       {/* Row 2: Full-Width Needs Attention Operational Table */}
       <NeedsAttentionTable items={needsAttentionItems} isStaff={isStaff} />
 
-      {/* Row 3: Balanced 2-Column Operational Breakdown */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        <div className="min-w-0 space-y-4 lg:col-span-7">
-          <CategoryAvailabilityCard
-            categories={operationalBreakdown.categoryAvailability}
-          />
-          <RecentlyAddedAssetsCard
-            assets={operationalBreakdown.recentlyAddedAssets}
-          />
-        </div>
-        <div className="min-w-0 lg:col-span-5">
-          <RecentActivityPanel
-            items={recentActivities}
-            viewAllHref={isAdmin ? "/admin/audit-logs" : "/borrowings"}
-            viewAllLabel={isAdmin ? "Audit Logs" : "All Activity"}
-          />
-        </div>
-      </div>
+      {/* Row 3: Streamed 2-Column Operational Breakdown */}
+      <Suspense fallback={<OperationalSectionFallback />}>
+        <DashboardOperationalSection userId={user.id} userRole={user.role} />
+      </Suspense>
     </div>
   );
 }

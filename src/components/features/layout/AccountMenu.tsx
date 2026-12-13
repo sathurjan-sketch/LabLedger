@@ -9,13 +9,9 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { useClerk, useUser } from "@clerk/nextjs";
 import { LogOut, Settings, User as UserIcon } from "lucide-react";
+import { useClerkBridge } from "@/components/features/layout/ClerkBridge";
 import { cn } from "@/lib/utils";
-
-const hasClerkPublishableKey = Boolean(
-  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-);
 
 export interface AccountMenuProps {
   userName: string;
@@ -36,25 +32,23 @@ function getInitials(name: string): string {
     .join("");
 }
 
-interface AccountMenuShellProps extends AccountMenuProps {
-  avatarUrl?: string;
-  onManageAccount: () => Promise<void> | void;
-  onSignOut: () => Promise<void> | void;
-  isSigningOut: boolean;
-}
-
-function AccountMenuShell({
+export function AccountMenu({
   userName,
   userEmail,
   align = "right",
   direction = "down",
   variant = "light",
-  avatarUrl,
-  onManageAccount,
-  onSignOut,
-  isSigningOut,
-}: AccountMenuShellProps) {
+}: AccountMenuProps) {
   const router = useRouter();
+  const {
+    avatarUrl,
+    isSigningOut,
+    isOpeningAccount,
+    warmClerk,
+    requestManageAccount,
+    requestSignOut,
+  } = useClerkBridge();
+
   const menuId = useId();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -119,11 +113,13 @@ function AccountMenuShell({
     if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
       if (!open) {
         event.preventDefault();
+        warmClerk();
         pendingFocusIndexRef.current = 0;
         setOpen(true);
       }
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
+      warmClerk();
       pendingFocusIndexRef.current = -1;
       setOpen(true);
     }
@@ -191,7 +187,12 @@ function AccountMenuShell({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen((prev) => !prev)}
+        onPointerEnter={warmClerk}
+        onFocus={warmClerk}
+        onClick={() => {
+          warmClerk();
+          setOpen((prev) => !prev);
+        }}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
           "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]",
@@ -237,17 +238,20 @@ function AccountMenuShell({
             }}
             type="button"
             role="menuitem"
+            disabled={isOpeningAccount}
             onClick={() => {
               setOpen(false);
-              void onManageAccount();
+              requestManageAccount();
             }}
-            className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#172335] transition-colors hover:bg-[#F3F5F8] focus-visible:bg-[#F3F5F8] focus-visible:outline-none"
+            className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#172335] transition-colors hover:bg-[#F3F5F8] focus-visible:bg-[#F3F5F8] focus-visible:outline-none disabled:opacity-60"
           >
             <Settings
               className="h-3.5 w-3.5 shrink-0 text-[#64748B]"
               aria-hidden="true"
             />
-            <span>Manage account</span>
+            <span>
+              {isOpeningAccount ? "Opening account..." : "Manage account"}
+            </span>
           </button>
 
           <button
@@ -279,7 +283,7 @@ function AccountMenuShell({
             role="menuitem"
             disabled={isSigningOut}
             onClick={() => {
-              void onSignOut();
+              requestSignOut();
             }}
             className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#C44747] transition-colors hover:bg-[#C44747]/10 focus-visible:bg-[#C44747]/10 focus-visible:outline-none disabled:opacity-60"
           >
@@ -290,85 +294,4 @@ function AccountMenuShell({
       ) : null}
     </div>
   );
-}
-
-function ClerkBackedAccountMenu(props: AccountMenuProps) {
-  const clerk = useClerk();
-  const { user: clerkUser } = useUser();
-  const router = useRouter();
-  const [isSigningOut, setIsSigningOut] = useState(false);
-
-  const avatarUrl =
-    clerkUser?.hasImage && clerkUser.imageUrl ? clerkUser.imageUrl : undefined;
-
-  async function handleManageAccount(): Promise<void> {
-    try {
-      const clerkRecord = clerk as unknown as {
-        openUserProfile?: () => void;
-        redirectToUserProfile?: () => Promise<unknown>;
-      };
-
-      // When ClerkProvider has prefetchUI={false}, ClerkUI isn't preloaded.
-      // Check whether Clerk's inline UI constructor is ready; if not, redirect
-      // to Clerk's hosted Account Portal (or fall back to /profile).
-      const hasInlineUi = Boolean(
-        (globalThis as Record<string, unknown>).__internal_ClerkUICtor
-      );
-
-      if (hasInlineUi && typeof clerkRecord.openUserProfile === "function") {
-        clerkRecord.openUserProfile();
-        return;
-      }
-
-      if (typeof clerkRecord.redirectToUserProfile === "function") {
-        await clerkRecord.redirectToUserProfile();
-        return;
-      }
-    } catch {
-      // Fall back to in-app profile page if Clerk Account Portal is unavailable
-    }
-    router.push("/profile");
-  }
-
-  async function handleSignOut(): Promise<void> {
-    setIsSigningOut(true);
-    try {
-      await clerk.signOut({ redirectUrl: "/" });
-    } catch {
-      window.location.assign("/");
-    } finally {
-      setIsSigningOut(false);
-    }
-  }
-
-  return (
-    <AccountMenuShell
-      {...props}
-      avatarUrl={avatarUrl}
-      onManageAccount={handleManageAccount}
-      onSignOut={handleSignOut}
-      isSigningOut={isSigningOut}
-    />
-  );
-}
-
-function FallbackAccountMenu(props: AccountMenuProps) {
-  const router = useRouter();
-
-  return (
-    <AccountMenuShell
-      {...props}
-      onManageAccount={() => router.push("/profile")}
-      onSignOut={() => router.push("/sign-in")}
-      isSigningOut={false}
-    />
-  );
-}
-
-export function AccountMenu(props: AccountMenuProps) {
-  if (!hasClerkPublishableKey) {
-    return <FallbackAccountMenu {...props} />;
-  }
-
-  return <ClerkBackedAccountMenu {...props} />;
 }
