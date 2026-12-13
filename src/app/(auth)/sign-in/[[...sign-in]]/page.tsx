@@ -78,6 +78,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       <div className="flex flex-col items-center gap-1.5 text-center">
         <Link
           href="/"
+          prefetch={false}
           className="rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6]/25"
         >
           <BrandLogo size="lg" variant="light" />
@@ -87,13 +88,30 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         </p>
       </div>
       <AuthRedirectGuard targetRedirectUrl={targetRedirectUrl} />
-      <SignIn
-        path="/sign-in"
-        routing="path"
-        signUpUrl="/sign-up"
-        forceRedirectUrl={targetRedirectUrl}
-        fallbackRedirectUrl="/dashboard"
-      />
+      <div className="flex min-h-[490px] w-full max-w-[400px] items-start justify-center">
+        <SignIn
+          path="/sign-in"
+          routing="path"
+          signUpUrl="/sign-up"
+          forceRedirectUrl={targetRedirectUrl}
+          fallbackRedirectUrl="/dashboard"
+          fallback={
+            <div
+              aria-label="Loading sign-in form"
+              className="w-full rounded-[8px] border border-[#E1E6ED] bg-white p-6 shadow-[0_1px_2px_rgba(22,38,59,0.03)]"
+            >
+              <div className="mx-auto h-5 w-44 animate-pulse rounded bg-[#E1E6ED]" />
+              <div className="mx-auto mt-2.5 h-3.5 w-60 animate-pulse rounded bg-[#F3F5F8]" />
+              <div className="mt-6 h-10 w-full animate-pulse rounded-[6px] bg-[#F3F5F8]" />
+              <div className="my-5 h-px w-full bg-[#E1E6ED]" />
+              <div className="h-3.5 w-24 animate-pulse rounded bg-[#E1E6ED]" />
+              <div className="mt-2 h-10 w-full animate-pulse rounded-[6px] bg-[#F3F5F8]" />
+              <div className="mt-5 h-10 w-full animate-pulse rounded-[6px] bg-[#356AE6]/20" />
+              <div className="mx-auto mt-10 h-3.5 w-48 animate-pulse rounded bg-[#F3F5F8]" />
+            </div>
+          }
+        />
+      </div>
       <DemoCredentialsPanel />
     </main>
   );
