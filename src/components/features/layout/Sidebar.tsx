@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { UserButton } from "@clerk/nextjs";
 import type { Role } from "@prisma/client";
 import {
   ArrowLeftRight,
@@ -15,6 +14,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import { AccountMenu } from "@/components/features/layout/AccountMenu";
 import { BrandLogo } from "@/components/features/layout/BrandLogo";
 import { cn } from "@/lib/utils";
 
@@ -65,26 +65,11 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<NavItem> = [
   { label: "Settings", href: "/profile", icon: Settings },
 ];
 
-const hasClerkPublishableKey = Boolean(
-  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-);
-
 const ROLE_LABELS: Readonly<Record<Role, string>> = {
   STUDENT: "Student",
   LAB_ASSISTANT: "Lab Assistant",
   ADMIN: "Administrator",
 };
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) {
-    return "U";
-  }
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function isNavItemActive(pathname: string, href: string): boolean {
   if (href === "/dashboard") {
@@ -219,10 +204,11 @@ export function SidebarNavList({
 export interface SidebarProps {
   role: Role;
   userName?: string;
+  userEmail?: string;
   counts?: SidebarCounts;
 }
 
-export function Sidebar({ role, userName, counts }: SidebarProps) {
+export function Sidebar({ role, userName, userEmail, counts }: SidebarProps) {
   const router = useRouter();
 
   return (
@@ -244,16 +230,13 @@ export function Sidebar({ role, userName, counts }: SidebarProps) {
       {userName ? (
         <div className="border-t border-[#22354F] px-3 py-3">
           <div className="flex items-center gap-2.5 rounded-[6px] bg-[#1E324D]/70 px-2.5 py-2">
-            {hasClerkPublishableKey ? (
-              <UserButton />
-            ) : (
-              <span
-                aria-label={userName}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#243B59] font-mono text-[11px] font-semibold text-white"
-              >
-                {getInitials(userName)}
-              </span>
-            )}
+            <AccountMenu
+              userName={userName}
+              userEmail={userEmail}
+              align="left"
+              direction="up"
+              variant="dark"
+            />
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium text-white">
                 {userName}

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { SignOutButton } from "@clerk/nextjs";
+import { ClerkProvider, SignOutButton } from "@clerk/nextjs";
 import type { Role, User } from "@prisma/client";
 import { LogOut, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "@/components/features/layout/BrandLogo";
@@ -127,13 +127,31 @@ export default async function DashboardLayout({
     }
   }
 
+  const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
+  const wrapWithClerk = (node: ReactNode): ReactNode =>
+    hasClerkKey ? (
+      <ClerkProvider
+        prefetchUI={false}
+        signInUrl="/sign-in"
+        signUpUrl="/sign-up"
+        signInFallbackRedirectUrl="/dashboard"
+        signUpFallbackRedirectUrl="/dashboard"
+        afterSignOutUrl="/"
+      >
+        {node}
+      </ClerkProvider>
+    ) : (
+      node
+    );
+
   if (isDeactivated || !user) {
-    return <DeactivatedAccountView />;
+    return wrapWithClerk(<DeactivatedAccountView />);
   }
 
   const counts = await getSidebarCounts(user);
 
-  return (
+  return wrapWithClerk(
     <div className="flex min-h-screen bg-[#F3F5F8] text-[#172335]">
       <a
         href="#main-content"
@@ -141,9 +159,19 @@ export default async function DashboardLayout({
       >
         Skip to main content
       </a>
-      <Sidebar role={user.role} userName={user.name} counts={counts} />
+      <Sidebar
+        role={user.role}
+        userName={user.name}
+        userEmail={user.email}
+        counts={counts}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Navbar userName={user.name} role={user.role} counts={counts} />
+        <Navbar
+          userName={user.name}
+          userEmail={user.email}
+          role={user.role}
+          counts={counts}
+        />
         <main id="main-content" className="flex-1 p-4 sm:p-6">
           {children}
         </main>
