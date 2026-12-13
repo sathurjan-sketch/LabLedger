@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { EquipmentStatus, Role } from "@prisma/client";
@@ -22,11 +29,32 @@ import {
   Search,
   X,
 } from "lucide-react";
-import {
-  EquipmentForm,
-  type EquipmentItemDto,
-  type TaxonomySelectOption,
+import type {
+  EquipmentItemDto,
+  TaxonomySelectOption,
 } from "@/components/features/equipment/EquipmentForm";
+
+const EquipmentForm = dynamic(
+  () =>
+    import("@/components/features/equipment/EquipmentForm").then(
+      (mod) => mod.EquipmentForm
+    ),
+  {
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Loading equipment form"
+        className="flex items-center gap-2 py-6 text-sm text-[#64748B]"
+      >
+        <Loader2
+          className="h-4 w-4 animate-spin text-[#356AE6]"
+          aria-hidden="true"
+        />
+        <span>Loading form...</span>
+      </div>
+    ),
+  }
+);
 import { EquipmentStatusBadge } from "@/components/features/equipment/EquipmentStatusBadge";
 import { EmptyState } from "@/components/features/layout/EmptyState";
 import { Badge } from "@/components/ui/badge";
@@ -92,6 +120,7 @@ export function EquipmentCatalog({
   const [showCreateForm, setShowCreateForm] = useState(
     canManageEquipment && initialOpenCreate
   );
+  const [, startTransition] = useTransition();
   const lastFetchedKeyRef = useRef(
     JSON.stringify({
       search: initialSearch,
@@ -215,12 +244,14 @@ export function EquipmentCatalog({
     includeArchived;
 
   function clearFilters(): void {
-    setSearch("");
-    setStatusFilter("ALL");
-    setCategoryFilter("ALL");
-    setLocationFilter("ALL");
-    setIncludeArchived(false);
-    setPage(1);
+    startTransition(() => {
+      setSearch("");
+      setStatusFilter("ALL");
+      setCategoryFilter("ALL");
+      setLocationFilter("ALL");
+      setIncludeArchived(false);
+      setPage(1);
+    });
   }
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
@@ -270,8 +301,10 @@ export function EquipmentCatalog({
               type="button"
               size="sm"
               onClick={() => {
-                setShowCreateForm((prev) => !prev);
-                setStatusMessage(null);
+                startTransition(() => {
+                  setShowCreateForm((prev) => !prev);
+                  setStatusMessage(null);
+                });
               }}
             >
               {showCreateForm ? (
@@ -371,8 +404,11 @@ export function EquipmentCatalog({
                 id="equipment-status-filter"
                 value={statusFilter}
                 onChange={(event) => {
-                  setStatusFilter(event.target.value as StatusFilter);
-                  setPage(1);
+                  const next = event.target.value as StatusFilter;
+                  startTransition(() => {
+                    setStatusFilter(next);
+                    setPage(1);
+                  });
                 }}
                 className={SELECT_CLASS_NAME}
               >
@@ -392,8 +428,11 @@ export function EquipmentCatalog({
                 id="equipment-category-filter"
                 value={categoryFilter}
                 onChange={(event) => {
-                  setCategoryFilter(event.target.value);
-                  setPage(1);
+                  const next = event.target.value;
+                  startTransition(() => {
+                    setCategoryFilter(next);
+                    setPage(1);
+                  });
                 }}
                 className={SELECT_CLASS_NAME}
               >
@@ -414,8 +453,11 @@ export function EquipmentCatalog({
                 id="equipment-location-filter"
                 value={locationFilter}
                 onChange={(event) => {
-                  setLocationFilter(event.target.value);
-                  setPage(1);
+                  const next = event.target.value;
+                  startTransition(() => {
+                    setLocationFilter(next);
+                    setPage(1);
+                  });
                 }}
                 className={SELECT_CLASS_NAME}
               >
@@ -437,8 +479,11 @@ export function EquipmentCatalog({
                     type="checkbox"
                     checked={includeArchived}
                     onChange={(event) => {
-                      setIncludeArchived(event.target.checked);
-                      setPage(1);
+                      const next = event.target.checked;
+                      startTransition(() => {
+                        setIncludeArchived(next);
+                        setPage(1);
+                      });
                     }}
                     className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                   />
@@ -480,7 +525,7 @@ export function EquipmentCatalog({
               >
                 <button
                   type="button"
-                  onClick={() => setViewMode("table")}
+                  onClick={() => startTransition(() => setViewMode("table"))}
                   aria-pressed={viewMode === "table"}
                   className={`inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
                     viewMode === "table"
@@ -493,7 +538,7 @@ export function EquipmentCatalog({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setViewMode("grid")}
+                  onClick={() => startTransition(() => setViewMode("grid"))}
                   aria-pressed={viewMode === "grid"}
                   className={`inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
                     viewMode === "grid"

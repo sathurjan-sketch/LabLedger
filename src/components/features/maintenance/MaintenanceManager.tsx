@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { DamageStatus, EquipmentStatus, Role } from "@prisma/client";
@@ -18,10 +25,29 @@ import {
 } from "lucide-react";
 import { EquipmentStatusBadge } from "@/components/features/equipment/EquipmentStatusBadge";
 import { EmptyState } from "@/components/features/layout/EmptyState";
-import {
-  DamageReportForm,
-  type MaintenanceEquipmentOption,
-} from "@/components/features/maintenance/DamageReportForm";
+import type { MaintenanceEquipmentOption } from "@/components/features/maintenance/DamageReportForm";
+
+const DamageReportForm = dynamic(
+  () =>
+    import("@/components/features/maintenance/DamageReportForm").then(
+      (mod) => mod.DamageReportForm
+    ),
+  {
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Loading damage report form"
+        className="flex items-center gap-2 py-6 text-sm text-[#64748B]"
+      >
+        <Loader2
+          className="h-4 w-4 animate-spin text-[#356AE6]"
+          aria-hidden="true"
+        />
+        <span>Loading form...</span>
+      </div>
+    ),
+  }
+);
 import { DamageStatusBadge } from "@/components/features/maintenance/DamageStatusBadge";
 import { Button } from "@/components/ui/button";
 import {
@@ -194,6 +220,7 @@ export function MaintenanceManager({
   const [showReportForm, setShowReportForm] = useState(
     Boolean(defaultEquipmentId)
   );
+  const [, startTransition] = useTransition();
 
   // Active verify/update panel state
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
@@ -370,9 +397,11 @@ export function MaintenanceManager({
           type="button"
           size="sm"
           onClick={() => {
-            setShowReportForm((prev) => !prev);
-            setErrorMessage(null);
-            setFeedbackMessage(null);
+            startTransition(() => {
+              setShowReportForm((prev) => !prev);
+              setErrorMessage(null);
+              setFeedbackMessage(null);
+            });
           }}
         >
           {showReportForm ? (
@@ -460,8 +489,10 @@ export function MaintenanceManager({
                 size="sm"
                 variant={active ? "default" : "outline"}
                 onClick={() => {
-                  setStatusFilter(option.value);
-                  setPage(1);
+                  startTransition(() => {
+                    setStatusFilter(option.value);
+                    setPage(1);
+                  });
                 }}
               >
                 {option.label}

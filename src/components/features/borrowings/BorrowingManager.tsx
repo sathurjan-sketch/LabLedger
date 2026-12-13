@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { BorrowStatus, ReturnCondition, Role } from "@prisma/client";
@@ -19,10 +26,29 @@ import {
   Send,
   X,
 } from "lucide-react";
-import {
-  BorrowRequestForm,
-  type AvailableEquipmentOption,
-} from "@/components/features/borrowings/BorrowRequestForm";
+import type { AvailableEquipmentOption } from "@/components/features/borrowings/BorrowRequestForm";
+
+const BorrowRequestForm = dynamic(
+  () =>
+    import("@/components/features/borrowings/BorrowRequestForm").then(
+      (mod) => mod.BorrowRequestForm
+    ),
+  {
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Loading borrow request form"
+        className="flex items-center gap-2 py-6 text-sm text-[#64748B]"
+      >
+        <Loader2
+          className="h-4 w-4 animate-spin text-[#356AE6]"
+          aria-hidden="true"
+        />
+        <span>Loading form...</span>
+      </div>
+    ),
+  }
+);
 import { BorrowStatusBadge } from "@/components/features/borrowings/BorrowStatusBadge";
 import { EmptyState } from "@/components/features/layout/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -181,6 +207,7 @@ export function BorrowingManager({
   const [showRequestForm, setShowRequestForm] = useState(
     Boolean(defaultEquipmentId)
   );
+  const [, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -350,9 +377,11 @@ export function BorrowingManager({
             type="button"
             size="sm"
             onClick={() => {
-              setShowRequestForm((prev) => !prev);
-              setErrorMessage(null);
-              setStatusMessage(null);
+              startTransition(() => {
+                setShowRequestForm((prev) => !prev);
+                setErrorMessage(null);
+                setStatusMessage(null);
+              });
             }}
           >
             {showRequestForm ? (
@@ -438,8 +467,11 @@ export function BorrowingManager({
                   value={statusFilter}
                   disabled={overdueOnly}
                   onChange={(event) => {
-                    setStatusFilter(event.target.value as StatusFilter);
-                    setPage(1);
+                    const next = event.target.value as StatusFilter;
+                    startTransition(() => {
+                      setStatusFilter(next);
+                      setPage(1);
+                    });
                   }}
                   className={SELECT_CLASS_NAME}
                 >
@@ -458,8 +490,11 @@ export function BorrowingManager({
                   type="checkbox"
                   checked={overdueOnly}
                   onChange={(event) => {
-                    setOverdueOnly(event.target.checked);
-                    setPage(1);
+                    const next = event.target.checked;
+                    startTransition(() => {
+                      setOverdueOnly(next);
+                      setPage(1);
+                    });
                   }}
                   className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                 />
@@ -472,9 +507,11 @@ export function BorrowingManager({
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    setStatusFilter("ALL");
-                    setOverdueOnly(false);
-                    setPage(1);
+                    startTransition(() => {
+                      setStatusFilter("ALL");
+                      setOverdueOnly(false);
+                      setPage(1);
+                    });
                   }}
                 >
                   Clear Filters

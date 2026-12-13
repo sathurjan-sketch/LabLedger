@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Role } from "@prisma/client";
@@ -15,11 +16,32 @@ import {
   Pencil,
   X,
 } from "lucide-react";
-import {
-  EquipmentForm,
-  type EquipmentItemDto,
-  type TaxonomySelectOption,
+import type {
+  EquipmentItemDto,
+  TaxonomySelectOption,
 } from "@/components/features/equipment/EquipmentForm";
+
+const EquipmentForm = dynamic(
+  () =>
+    import("@/components/features/equipment/EquipmentForm").then(
+      (mod) => mod.EquipmentForm
+    ),
+  {
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Loading edit form"
+        className="flex items-center gap-2 py-6 text-sm text-[#64748B]"
+      >
+        <Loader2
+          className="h-4 w-4 animate-spin text-[#356AE6]"
+          aria-hidden="true"
+        />
+        <span>Loading form...</span>
+      </div>
+    ),
+  }
+);
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -60,6 +82,7 @@ export function EquipmentDetailActions({
   const [isArchiving, setIsArchiving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
 
   async function handleArchiveToggle(): Promise<void> {
     if (archiveBlockedByBorrow) {
@@ -105,7 +128,7 @@ export function EquipmentDetailActions({
       <div className="flex flex-wrap items-center gap-2">
         {canRequestBorrow ? (
           <Button asChild>
-            <Link href={`/borrowings?equipmentId=${equipment.id}`}>
+            <Link href={`/borrowings?equipmentId=${equipment.id}`} prefetch={false}>
               <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
               <span>Request Borrow</span>
             </Link>
@@ -114,7 +137,7 @@ export function EquipmentDetailActions({
 
         {!equipment.isArchived ? (
           <Button variant="outline" asChild>
-            <Link href={`/maintenance?equipmentId=${equipment.id}`}>
+            <Link href={`/maintenance?equipmentId=${equipment.id}`} prefetch={false}>
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               <span>Report Damage</span>
             </Link>
@@ -126,10 +149,12 @@ export function EquipmentDetailActions({
             type="button"
             variant="outline"
             onClick={() => {
-              setShowEditForm((prev) => !prev);
-              setConfirmingArchive(false);
-              setErrorMessage(null);
-              setStatusMessage(null);
+              startTransition(() => {
+                setShowEditForm((prev) => !prev);
+                setConfirmingArchive(false);
+                setErrorMessage(null);
+                setStatusMessage(null);
+              });
             }}
           >
             {showEditForm ? (
