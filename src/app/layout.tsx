@@ -21,7 +21,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LabLedger — Engineering Lab Equipment & Borrowing Tracker",
+  title: "LabLedger — Engineering Laboratory Asset Management",
   description:
     "Track individual university engineering laboratory equipment, QR labels, borrowing workflows, maintenance reports, and audit logs.",
 };
