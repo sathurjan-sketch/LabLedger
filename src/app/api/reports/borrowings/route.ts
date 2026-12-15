@@ -5,7 +5,7 @@ import { ValidationError } from "@/lib/errors";
 import { parseBooleanParam } from "@/lib/request";
 import { borrowStatusSchema } from "@/lib/validations/borrowing.schema";
 import {
-  generateBorrowingsCsv,
+  streamBorrowingsCsv,
   type BorrowingsReportFilters,
 } from "@/server/services/report.service";
 
@@ -33,15 +33,16 @@ export async function GET(request: NextRequest) {
       filters.status = parsedStatus.data;
     }
 
-    const csv = await generateBorrowingsCsv(filters);
+    const csvStream = streamBorrowingsCsv(filters);
 
-    return new Response(csv, {
+    return new Response(csvStream, {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition":
           'attachment; filename="labledger-borrowings.csv"',
         "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error: unknown) {

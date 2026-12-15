@@ -18,7 +18,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     const equipment = await getEquipmentById(id);
     const { url, qrDataUrl, qrSvg } = await generateEquipmentQr(equipment.id);
 
-    return ok({
+    const response = ok({
       equipmentId: equipment.id,
       assetCode: equipment.assetCode,
       name: equipment.name,
@@ -26,6 +26,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       qrDataUrl,
       qrSvg,
     });
+    response.headers.set("Cache-Control", "private, max-age=3600");
+    return response;
   } catch (error: unknown) {
     return handleApiError(error);
   }

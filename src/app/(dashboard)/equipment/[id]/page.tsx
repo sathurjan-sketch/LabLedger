@@ -61,9 +61,9 @@ export default async function EquipmentDetailPage({
   let categories;
   let locations;
   try {
-    [equipment, qrResult, categories, locations] = await Promise.all([
-      getEquipmentById(id),
-      generateEquipmentQr(id),
+    equipment = await getEquipmentById(id);
+    [qrResult, categories, locations] = await Promise.all([
+      generateEquipmentQr(equipment.id, undefined, { format: "png" }),
       canManageEquipment ? listCategories() : Promise.resolve([]),
       canManageEquipment ? listLocations() : Promise.resolve([]),
     ]);

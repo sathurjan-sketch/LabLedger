@@ -7,7 +7,13 @@ import type {
 } from "@prisma/client";
 import { toCsvString, type CsvCellValue } from "@/lib/csv";
 import { db } from "@/lib/db";
+import { getServerEnv } from "@/lib/env";
 import { isOverdue } from "@/lib/utils";
+
+const EXPORT_BATCH_SIZE = 500;
+const MAX_METADATA_CSV_LENGTH = 500;
+const SENSITIVE_METADATA_KEY_PATTERN =
+  /(password|secret|token|cookie|authorization|clerkid|database_url|apikey|api_key)/i;
 
 export interface InventoryReportFilters {
   includeArchived?: boolean;
@@ -29,6 +35,7 @@ export interface AuditLogsReportFilters {
 }
 
 interface AuditLogReportRow {
+  id?: string;
   createdAt: Date;
   action: string;
   entityType: string;
@@ -41,25 +48,66 @@ interface AuditLogReportRow {
   };
 }
 
+const INVENTORY_SELECT = {
+  id: true,
+  assetCode: true,
+  name: true,
+  serialNumber: true,
+  status: true,
+  isArchived: true,
+  createdAt: true,
+  category: { select: { name: true } },
+  location: { select: { name: true } },
+} as const satisfies Prisma.EquipmentSelect;
+
+const BORROWINGS_SELECT = {
+  id: true,
+  status: true,
+  dueDate: true,
+  issuedAt: true,
+  returnedAt: true,
+  returnCondition: true,
+  createdAt: true,
+  equipment: { select: { assetCode: true, name: true } },
+  student: { select: { name: true, email: true } },
+  approvedBy: { select: { name: true } },
+  issuedBy: { select: { name: true } },
+  returnedTo: { select: { name: true } },
+} as const satisfies Prisma.BorrowRequestSelect;
+
+const AUDIT_LOGS_SELECT = {
+  id: true,
+  createdAt: true,
+  action: true,
+  entityType: true,
+  entityId: true,
+  metadata: true,
+  actor: {
+    select: {
+      name: true,
+      email: true,
+      role: true,
+    },
+  },
+} as const satisfies Prisma.AuditLogSelect;
+
 export interface AuditLogReportDbClient {
   auditLog: {
     findMany: (args: {
       where: Prisma.AuditLogWhereInput;
-      orderBy: { createdAt: "desc" };
-      include: {
-        actor: {
-          select: {
-            name: true;
-            email: true;
-            role: true;
-          };
-        };
-      };
+      orderBy:
+        | { createdAt: "desc" }
+        | Array<{ createdAt: "desc" } | { id: "desc" }>;
+      select: typeof AUDIT_LOGS_SELECT;
+      take?: number;
+      skip?: number;
+      cursor?: { id: string };
     }) => Promise<AuditLogReportRow[]>;
   };
 }
 
 interface InventoryReportRow {
+  id?: string;
   assetCode: string;
   name: string;
   serialNumber: string | null;
@@ -95,21 +143,25 @@ export interface ReportDbClient {
   equipment: {
     findMany: (args: {
       where: Prisma.EquipmentWhereInput;
-      orderBy: Prisma.EquipmentOrderByWithRelationInput;
-      include: { category: true; location: true };
+      orderBy:
+        | Prisma.EquipmentOrderByWithRelationInput
+        | Prisma.EquipmentOrderByWithRelationInput[];
+      select: typeof INVENTORY_SELECT;
+      take?: number;
+      skip?: number;
+      cursor?: { id: string };
     }) => Promise<InventoryReportRow[]>;
   };
   borrowRequest: {
     findMany: (args: {
       where: Prisma.BorrowRequestWhereInput;
-      orderBy: Prisma.BorrowRequestOrderByWithRelationInput;
-      include: {
-        equipment: true;
-        student: true;
-        approvedBy: true;
-        issuedBy: true;
-        returnedTo: true;
-      };
+      orderBy:
+        | Prisma.BorrowRequestOrderByWithRelationInput
+        | Prisma.BorrowRequestOrderByWithRelationInput[];
+      select: typeof BORROWINGS_SELECT;
+      take?: number;
+      skip?: number;
+      cursor?: { id: string };
     }) => Promise<BorrowingReportRow[]>;
   };
 }
@@ -117,6 +169,7 @@ export interface ReportDbClient {
 export interface ReportServiceOptions {
   client?: ReportDbClient;
   now?: () => Date;
+  maxRows?: number;
 }
 
 export const INVENTORY_CSV_HEADERS = [
@@ -157,13 +210,43 @@ export const AUDIT_LOGS_CSV_HEADERS = [
   "Metadata",
 ] as const;
 
-export async function generateInventoryCsv(
-  filters: InventoryReportFilters = {},
-  options: Pick<ReportServiceOptions, "client"> = {}
-): Promise<string> {
-  const client: ReportDbClient =
-    options.client ?? (db as unknown as ReportDbClient);
+function sanitizeJsonValue(value: unknown, depth = 0): unknown {
+  if (depth > 4) {
+    return "[Truncated]";
+  }
+  if (Array.isArray(value)) {
+    return value.slice(0, 20).map((entry) => sanitizeJsonValue(entry, depth + 1));
+  }
+  if (typeof value === "object" && value !== null) {
+    const clean: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (SENSITIVE_METADATA_KEY_PATTERN.test(key)) {
+        clean[key] = "[REDACTED]";
+      } else {
+        clean[key] = sanitizeJsonValue(entry, depth + 1);
+      }
+    }
+    return clean;
+  }
+  return value;
+}
 
+export function sanitizeAuditMetadataForCsv(
+  metadata: Prisma.JsonValue | null | undefined
+): string {
+  if (metadata === null || metadata === undefined) {
+    return "";
+  }
+  const serialized = JSON.stringify(sanitizeJsonValue(metadata));
+  if (serialized.length <= MAX_METADATA_CSV_LENGTH) {
+    return serialized;
+  }
+  return `${serialized.slice(0, MAX_METADATA_CSV_LENGTH)}...[truncated]`;
+}
+
+function buildInventoryWhere(
+  filters: InventoryReportFilters
+): Prisma.EquipmentWhereInput {
   const where: Prisma.EquipmentWhereInput = {};
   if (!filters.includeArchived) {
     where.isArchived = false;
@@ -177,17 +260,11 @@ export async function generateInventoryCsv(
   if (filters.locationId !== undefined) {
     where.locationId = filters.locationId;
   }
+  return where;
+}
 
-  const items = await client.equipment.findMany({
-    where,
-    orderBy: { assetCode: "asc" },
-    include: {
-      category: true,
-      location: true,
-    },
-  });
-
-  const rows: CsvCellValue[][] = items.map((item) => [
+function mapInventoryRow(item: InventoryReportRow): CsvCellValue[] {
+  return [
     item.assetCode,
     item.name,
     item.serialNumber,
@@ -196,19 +273,13 @@ export async function generateInventoryCsv(
     item.status,
     item.isArchived ? "Yes" : "No",
     item.createdAt,
-  ]);
-
-  return toCsvString(INVENTORY_CSV_HEADERS, rows);
+  ];
 }
 
-export async function generateBorrowingsCsv(
-  filters: BorrowingsReportFilters = {},
-  options: ReportServiceOptions = {}
-): Promise<string> {
-  const client: ReportDbClient =
-    options.client ?? (db as unknown as ReportDbClient);
-  const now = (options.now ?? (() => new Date()))();
-
+function buildBorrowingsWhere(
+  filters: BorrowingsReportFilters,
+  now: Date
+): Prisma.BorrowRequestWhereInput {
   const where: Prisma.BorrowRequestWhereInput = {};
   if (filters.overdueOnly) {
     where.status = "ISSUED";
@@ -216,20 +287,14 @@ export async function generateBorrowingsCsv(
   } else if (filters.status !== undefined) {
     where.status = filters.status;
   }
+  return where;
+}
 
-  const items = await client.borrowRequest.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    include: {
-      equipment: true,
-      student: true,
-      approvedBy: true,
-      issuedBy: true,
-      returnedTo: true,
-    },
-  });
-
-  const rows: CsvCellValue[][] = items.map((item) => [
+function mapBorrowingRow(
+  item: BorrowingReportRow,
+  now: Date
+): CsvCellValue[] {
+  return [
     item.id,
     item.equipment.assetCode,
     item.equipment.name,
@@ -243,18 +308,12 @@ export async function generateBorrowingsCsv(
     item.returnedAt,
     item.returnCondition,
     item.createdAt,
-  ]);
-
-  return toCsvString(BORROWINGS_CSV_HEADERS, rows);
+  ];
 }
 
-export async function generateAuditLogsCsv(
-  filters: AuditLogsReportFilters = {},
-  options: { client?: AuditLogReportDbClient } = {}
-): Promise<string> {
-  const client: AuditLogReportDbClient =
-    options.client ?? (db as unknown as AuditLogReportDbClient);
-
+function buildAuditLogsWhere(
+  filters: AuditLogsReportFilters
+): Prisma.AuditLogWhereInput {
   const where: Prisma.AuditLogWhereInput = {};
   const entityType = filters.entityType?.trim();
   if (entityType) {
@@ -281,22 +340,11 @@ export async function generateAuditLogsCsv(
       { actor: { email: { contains: search, mode: "insensitive" } } },
     ];
   }
+  return where;
+}
 
-  const items = await client.auditLog.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    include: {
-      actor: {
-        select: {
-          name: true,
-          email: true,
-          role: true,
-        },
-      },
-    },
-  });
-
-  const rows: CsvCellValue[][] = items.map((item) => [
+function mapAuditLogRow(item: AuditLogReportRow): CsvCellValue[] {
+  return [
     item.createdAt,
     item.actor.name,
     item.actor.email,
@@ -304,10 +352,189 @@ export async function generateAuditLogsCsv(
     item.action,
     item.entityType,
     item.entityId,
-    item.metadata !== null && item.metadata !== undefined
-      ? JSON.stringify(item.metadata)
-      : "",
-  ]);
+    sanitizeAuditMetadataForCsv(item.metadata),
+  ];
+}
 
-  return toCsvString(AUDIT_LOGS_CSV_HEADERS, rows);
+function resolveMaxRows(override?: number): number {
+  if (override !== undefined && Number.isFinite(override) && override > 0) {
+    return Math.trunc(override);
+  }
+  return getServerEnv().MAX_EXPORT_ROWS;
+}
+
+function createBatchedCsvStream<TRow extends { id?: string }>(
+  headers: readonly string[],
+  fetchBatch: (
+    cursorId: string | undefined,
+    take: number
+  ) => Promise<TRow[]>,
+  mapRow: (row: TRow) => CsvCellValue[],
+  maxRows: number
+): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      try {
+        controller.enqueue(encoder.encode(toCsvString(headers, [])));
+
+        let emitted = 0;
+        let cursorId: string | undefined;
+
+        while (emitted < maxRows) {
+          const take = Math.min(EXPORT_BATCH_SIZE, maxRows - emitted);
+          const batch = await fetchBatch(cursorId, take);
+          if (batch.length === 0) {
+            break;
+          }
+
+          const bodyChunk = batch
+            .map((row) => toCsvString([], [mapRow(row)]).replace(/^\r\n/, ""))
+            .join("\r\n");
+
+          controller.enqueue(encoder.encode(`\r\n${bodyChunk}`));
+          emitted += batch.length;
+
+          const lastRow = batch[batch.length - 1];
+          if (batch.length < take || !lastRow?.id) {
+            break;
+          }
+          cursorId = lastRow.id;
+        }
+
+        controller.close();
+      } catch (error: unknown) {
+        controller.error(error);
+      }
+    },
+  });
+}
+
+export function streamInventoryCsv(
+  filters: InventoryReportFilters = {},
+  options: Pick<ReportServiceOptions, "client" | "maxRows"> = {}
+): ReadableStream<Uint8Array> {
+  const client: ReportDbClient =
+    options.client ?? (db as unknown as ReportDbClient);
+  const where = buildInventoryWhere(filters);
+  const maxRows = resolveMaxRows(options.maxRows);
+
+  return createBatchedCsvStream(
+    INVENTORY_CSV_HEADERS,
+    (cursorId, take) =>
+      client.equipment.findMany({
+        where,
+        orderBy: [{ assetCode: "asc" }, { id: "asc" }],
+        select: INVENTORY_SELECT,
+        take,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      }),
+    mapInventoryRow,
+    maxRows
+  );
+}
+
+export function streamBorrowingsCsv(
+  filters: BorrowingsReportFilters = {},
+  options: ReportServiceOptions = {}
+): ReadableStream<Uint8Array> {
+  const client: ReportDbClient =
+    options.client ?? (db as unknown as ReportDbClient);
+  const now = (options.now ?? (() => new Date()))();
+  const where = buildBorrowingsWhere(filters, now);
+  const maxRows = resolveMaxRows(options.maxRows);
+
+  return createBatchedCsvStream(
+    BORROWINGS_CSV_HEADERS,
+    (cursorId, take) =>
+      client.borrowRequest.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: BORROWINGS_SELECT,
+        take,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      }),
+    (item) => mapBorrowingRow(item, now),
+    maxRows
+  );
+}
+
+export function streamAuditLogsCsv(
+  filters: AuditLogsReportFilters = {},
+  options: { client?: AuditLogReportDbClient; maxRows?: number } = {}
+): ReadableStream<Uint8Array> {
+  const client: AuditLogReportDbClient =
+    options.client ?? (db as unknown as AuditLogReportDbClient);
+  const where = buildAuditLogsWhere(filters);
+  const maxRows = resolveMaxRows(options.maxRows);
+
+  return createBatchedCsvStream(
+    AUDIT_LOGS_CSV_HEADERS,
+    (cursorId, take) =>
+      client.auditLog.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: AUDIT_LOGS_SELECT,
+        take,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      }),
+    mapAuditLogRow,
+    maxRows
+  );
+}
+
+export async function generateInventoryCsv(
+  filters: InventoryReportFilters = {},
+  options: Pick<ReportServiceOptions, "client" | "maxRows"> = {}
+): Promise<string> {
+  const client: ReportDbClient =
+    options.client ?? (db as unknown as ReportDbClient);
+  const where = buildInventoryWhere(filters);
+  const items = await client.equipment.findMany({
+    where,
+    orderBy: { assetCode: "asc" },
+    select: INVENTORY_SELECT,
+    take: resolveMaxRows(options.maxRows),
+  });
+
+  return toCsvString(INVENTORY_CSV_HEADERS, items.map(mapInventoryRow));
+}
+
+export async function generateBorrowingsCsv(
+  filters: BorrowingsReportFilters = {},
+  options: ReportServiceOptions = {}
+): Promise<string> {
+  const client: ReportDbClient =
+    options.client ?? (db as unknown as ReportDbClient);
+  const now = (options.now ?? (() => new Date()))();
+  const where = buildBorrowingsWhere(filters, now);
+  const items = await client.borrowRequest.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    select: BORROWINGS_SELECT,
+    take: resolveMaxRows(options.maxRows),
+  });
+
+  return toCsvString(
+    BORROWINGS_CSV_HEADERS,
+    items.map((item) => mapBorrowingRow(item, now))
+  );
+}
+
+export async function generateAuditLogsCsv(
+  filters: AuditLogsReportFilters = {},
+  options: { client?: AuditLogReportDbClient; maxRows?: number } = {}
+): Promise<string> {
+  const client: AuditLogReportDbClient =
+    options.client ?? (db as unknown as AuditLogReportDbClient);
+  const where = buildAuditLogsWhere(filters);
+  const items = await client.auditLog.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    select: AUDIT_LOGS_SELECT,
+    take: resolveMaxRows(options.maxRows),
+  });
+
+  return toCsvString(AUDIT_LOGS_CSV_HEADERS, items.map(mapAuditLogRow));
 }

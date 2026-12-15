@@ -4,26 +4,33 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError } from "@/lib/errors";
 
 const mockRequireRole = vi.fn();
-const mockGenerateInventoryCsv = vi.fn();
-const mockGenerateBorrowingsCsv = vi.fn();
-const mockGenerateAuditLogsCsv = vi.fn();
+const mockStreamInventoryCsv = vi.fn();
+const mockStreamBorrowingsCsv = vi.fn();
+const mockStreamAuditLogsCsv = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   requireRole: (...args: unknown[]) => mockRequireRole(...args),
 }));
 
 vi.mock("@/server/services/report.service", () => ({
-  generateInventoryCsv: (...args: unknown[]) =>
-    mockGenerateInventoryCsv(...args),
-  generateBorrowingsCsv: (...args: unknown[]) =>
-    mockGenerateBorrowingsCsv(...args),
-  generateAuditLogsCsv: (...args: unknown[]) =>
-    mockGenerateAuditLogsCsv(...args),
+  streamInventoryCsv: (...args: unknown[]) => mockStreamInventoryCsv(...args),
+  streamBorrowingsCsv: (...args: unknown[]) => mockStreamBorrowingsCsv(...args),
+  streamAuditLogsCsv: (...args: unknown[]) => mockStreamAuditLogsCsv(...args),
 }));
 
 import { GET as getAuditLogsReport } from "@/app/api/reports/audit-logs/route";
 import { GET as getBorrowingsReport } from "@/app/api/reports/borrowings/route";
 import { GET as getInventoryReport } from "@/app/api/reports/inventory/route";
+
+function textToStream(text: string): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode(text));
+      controller.close();
+    },
+  });
+}
 
 function makeStaff(): User {
   const now = new Date("2026-12-12T00:00:00.000Z");
@@ -39,12 +46,12 @@ function makeStaff(): User {
   };
 }
 
-describe("CSV Reports API Route Handlers (F-08)", () => {
+describe("CSV Reports API Route Handlers (F-08 + Phase D streaming)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("rejects STUDENT with 403 and serves text/csv attachment for LAB_ASSISTANT on /api/reports/inventory", async () => {
+  it("rejects STUDENT with 403 and streams text/csv attachment for LAB_ASSISTANT on /api/reports/inventory", async () => {
     mockRequireRole.mockRejectedValueOnce(new ForbiddenError());
     const forbiddenRes = await getInventoryReport(
       new NextRequest("http://localhost:3000/api/reports/inventory")
@@ -52,7 +59,9 @@ describe("CSV Reports API Route Handlers (F-08)", () => {
     expect(forbiddenRes.status).toBe(403);
 
     mockRequireRole.mockResolvedValueOnce(makeStaff());
-    mockGenerateInventoryCsv.mockResolvedValueOnce("Asset Code,Name\r\nOSC-1,Scope");
+    mockStreamInventoryCsv.mockReturnValueOnce(
+      textToStream("Asset Code,Name\r\nOSC-1,Scope")
+    );
     const okRes = await getInventoryReport(
       new NextRequest(
         "http://localhost:3000/api/reports/inventory?status=AVAILABLE&includeArchived=true"
@@ -64,14 +73,15 @@ describe("CSV Reports API Route Handlers (F-08)", () => {
     expect(okRes.headers.get("content-disposition")).toBe(
       'attachment; filename="labledger-inventory.csv"'
     );
+    expect(okRes.headers.get("x-content-type-options")).toBe("nosniff");
     expect(await okRes.text()).toBe("Asset Code,Name\r\nOSC-1,Scope");
-    expect(mockGenerateInventoryCsv).toHaveBeenCalledWith({
+    expect(mockStreamInventoryCsv).toHaveBeenCalledWith({
       status: "AVAILABLE",
       includeArchived: true,
     });
   });
 
-  it("rejects STUDENT with 403 and serves text/csv attachment for LAB_ASSISTANT on /api/reports/borrowings", async () => {
+  it("rejects STUDENT with 403 and streams text/csv attachment for LAB_ASSISTANT on /api/reports/borrowings", async () => {
     mockRequireRole.mockRejectedValueOnce(new ForbiddenError());
     const forbiddenRes = await getBorrowingsReport(
       new NextRequest("http://localhost:3000/api/reports/borrowings")
@@ -79,8 +89,8 @@ describe("CSV Reports API Route Handlers (F-08)", () => {
     expect(forbiddenRes.status).toBe(403);
 
     mockRequireRole.mockResolvedValueOnce(makeStaff());
-    mockGenerateBorrowingsCsv.mockResolvedValueOnce(
-      "Request ID,Status\r\nreq_1,ISSUED"
+    mockStreamBorrowingsCsv.mockReturnValueOnce(
+      textToStream("Request ID,Status\r\nreq_1,ISSUED")
     );
     const okRes = await getBorrowingsReport(
       new NextRequest(
@@ -94,7 +104,7 @@ describe("CSV Reports API Route Handlers (F-08)", () => {
       'attachment; filename="labledger-borrowings.csv"'
     );
     expect(await okRes.text()).toBe("Request ID,Status\r\nreq_1,ISSUED");
-    expect(mockGenerateBorrowingsCsv).toHaveBeenCalledWith({
+    expect(mockStreamBorrowingsCsv).toHaveBeenCalledWith({
       overdueOnly: true,
     });
   });
@@ -117,7 +127,7 @@ describe("CSV Reports API Route Handlers (F-08)", () => {
     expect(badBor.status).toBe(400);
   });
 
-  it("enforces ADMIN role and serves text/csv attachment on /api/reports/audit-logs", async () => {
+  it("enforces ADMIN role and streams text/csv attachment on /api/reports/audit-logs", async () => {
     mockRequireRole.mockRejectedValueOnce(new ForbiddenError());
     const forbiddenRes = await getAuditLogsReport(
       new NextRequest("http://localhost:3000/api/reports/audit-logs")
@@ -126,8 +136,8 @@ describe("CSV Reports API Route Handlers (F-08)", () => {
     expect(mockRequireRole).toHaveBeenCalledWith("ADMIN");
 
     mockRequireRole.mockResolvedValueOnce({ ...makeStaff(), role: "ADMIN" });
-    mockGenerateAuditLogsCsv.mockResolvedValueOnce(
-      "Timestamp,Action\r\n2026-12-12T12:00:00.000Z,ISSUE_EQUIPMENT"
+    mockStreamAuditLogsCsv.mockReturnValueOnce(
+      textToStream("Timestamp,Action\r\n2026-12-12T12:00:00.000Z,ISSUE_EQUIPMENT")
     );
 
     const okRes = await getAuditLogsReport(
@@ -144,7 +154,7 @@ describe("CSV Reports API Route Handlers (F-08)", () => {
     expect(await okRes.text()).toBe(
       "Timestamp,Action\r\n2026-12-12T12:00:00.000Z,ISSUE_EQUIPMENT"
     );
-    expect(mockGenerateAuditLogsCsv).toHaveBeenCalledWith({
+    expect(mockStreamAuditLogsCsv).toHaveBeenCalledWith({
       entityType: "Equipment",
       action: "CREATE_EQUIPMENT",
       actorId: undefined,

@@ -818,31 +818,88 @@ export function computeOperationalBreakdown(
   };
 }
 
-export async function getDashboardOperationalBreakdown(): Promise<DashboardOperationalBreakdown> {
-  const rows = await db.equipment.findMany({
-    where: { isArchived: false },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      assetCode: true,
-      name: true,
-      status: true,
-      createdAt: true,
-      category: {
-        select: {
-          id: true,
-          name: true,
-        },
-      },
-      location: {
-        select: {
-          name: true,
-        },
-      },
-    },
-  });
+interface CategoryBreakdownSqlRow {
+  categoryId: string;
+  categoryName: string;
+  total: bigint | number;
+  available: bigint | number;
+  borrowed: bigint | number;
+  maintenance: bigint | number;
+}
 
-  return computeOperationalBreakdown(rows, 5);
+export async function getDashboardOperationalBreakdown(): Promise<DashboardOperationalBreakdown> {
+  const [categoryRows, recentRows] = await Promise.all([
+    db.$queryRaw<CategoryBreakdownSqlRow[]>`
+      SELECT
+        c."id" AS "categoryId",
+        c."name" AS "categoryName",
+        COUNT(e."id") AS total,
+        COUNT(e."id") FILTER (WHERE e."status" = 'AVAILABLE') AS available,
+        COUNT(e."id") FILTER (WHERE e."status" = 'BORROWED') AS borrowed,
+        COUNT(e."id") FILTER (WHERE e."status" NOT IN ('AVAILABLE', 'BORROWED')) AS maintenance
+      FROM "Category" c
+      INNER JOIN "Equipment" e
+        ON e."categoryId" = c."id" AND e."isArchived" = false
+      GROUP BY c."id", c."name"
+      ORDER BY c."name" ASC
+    `,
+    db.equipment.findMany({
+      where: { isArchived: false },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: {
+        id: true,
+        assetCode: true,
+        name: true,
+        status: true,
+        createdAt: true,
+        category: {
+          select: {
+            name: true,
+          },
+        },
+        location: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const categoryAvailability: CategoryAvailabilityRow[] = categoryRows.map(
+    (row) => {
+      const total = Number(row.total);
+      const available = Number(row.available);
+      return {
+        categoryId: row.categoryId,
+        categoryName: row.categoryName,
+        total,
+        available,
+        borrowed: Number(row.borrowed),
+        maintenance: Number(row.maintenance),
+        availabilityPercent:
+          total > 0 ? Math.round((available / total) * 100) : 0,
+      };
+    }
+  );
+
+  const recentlyAddedAssets: RecentlyAddedAssetItem[] = recentRows.map(
+    (item) => ({
+      id: item.id,
+      assetCode: item.assetCode,
+      name: item.name,
+      status: item.status,
+      categoryName: item.category.name,
+      locationName: item.location.name,
+      createdAt: item.createdAt,
+    })
+  );
+
+  return {
+    categoryAvailability,
+    recentlyAddedAssets,
+  };
 }
 
 const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {

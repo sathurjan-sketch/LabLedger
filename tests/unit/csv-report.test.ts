@@ -4,6 +4,8 @@ import {
   generateAuditLogsCsv,
   generateBorrowingsCsv,
   generateInventoryCsv,
+  sanitizeAuditMetadataForCsv,
+  streamInventoryCsv,
   type AuditLogReportDbClient,
   type ReportDbClient,
 } from "@/server/services/report.service";
@@ -164,6 +166,75 @@ describe("Report service (F-08)", () => {
     );
     expect(lines[1]).toContain(
       "2026-12-12T12:00:00.000Z,'+Marcus Chen,assistant.demo+clerk_test@example.com,LAB_ASSISTANT,ISSUE_EQUIPMENT,BorrowRequest,seed_borrow_01,"
+    );
+  });
+
+  it("redacts sensitive keys and truncates oversized audit metadata in CSV", () => {
+    const sanitized = sanitizeAuditMetadataForCsv({
+      assetCode: "LL-OSC-1",
+      password: "do-not-export",
+      clerkId: "user_internal",
+      nested: { token: "tok_secret" },
+    });
+    expect(sanitized).toContain("LL-OSC-1");
+    expect(sanitized).not.toContain("do-not-export");
+    expect(sanitized).not.toContain("user_internal");
+    expect(sanitized).not.toContain("tok_secret");
+    expect(sanitized).toContain("[REDACTED]");
+
+    const truncated = sanitizeAuditMetadataForCsv({
+      note: "x".repeat(800),
+    });
+    expect(truncated.endsWith("...[truncated]")).toBe(true);
+  });
+
+  it("streams inventory CSV with narrow select and respects maxRows cap", async () => {
+    const findManyEquipment = vi.fn(async () => [
+      {
+        id: "eq_1",
+        assetCode: "OSC-001",
+        name: "Scope 1",
+        serialNumber: null,
+        status: "AVAILABLE" as const,
+        isArchived: false,
+        createdAt: FIXED_NOW,
+        category: { name: "Scopes" },
+        location: { name: "Lab A" },
+      },
+      {
+        id: "eq_2",
+        assetCode: "OSC-002",
+        name: "Scope 2",
+        serialNumber: null,
+        status: "AVAILABLE" as const,
+        isArchived: false,
+        createdAt: FIXED_NOW,
+        category: { name: "Scopes" },
+        location: { name: "Lab A" },
+      },
+    ]);
+
+    const client: ReportDbClient = {
+      equipment: { findMany: findManyEquipment },
+      borrowRequest: { findMany: vi.fn(async () => []) },
+    };
+
+    const stream = streamInventoryCsv({}, { client, maxRows: 2 });
+    const text = await new Response(stream).text();
+    const lines = text.split("\r\n");
+
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toContain("OSC-001");
+    expect(lines[2]).toContain("OSC-002");
+    expect(findManyEquipment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 2,
+        select: expect.objectContaining({
+          assetCode: true,
+          category: { select: { name: true } },
+          location: { select: { name: true } },
+        }),
+      })
     );
   });
 });

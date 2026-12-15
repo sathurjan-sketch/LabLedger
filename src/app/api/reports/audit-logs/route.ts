@@ -3,7 +3,8 @@ import { z } from "zod";
 import { handleApiError } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
 import { ValidationError } from "@/lib/errors";
-import { generateAuditLogsCsv } from "@/server/services/report.service";
+import { idParamSchema } from "@/lib/request";
+import { streamAuditLogsCsv } from "@/server/services/report.service";
 
 function optionalTrimmed(max: number) {
   return z
@@ -17,7 +18,7 @@ function optionalTrimmed(max: number) {
 const auditLogsExportQuerySchema = z.object({
   entityType: optionalTrimmed(60),
   action: optionalTrimmed(80),
-  actorId: optionalTrimmed(60),
+  actorId: idParamSchema.optional(),
   search: optionalTrimmed(120),
 });
 
@@ -25,11 +26,12 @@ export async function GET(request: NextRequest) {
   try {
     await requireRole("ADMIN");
     const searchParams = request.nextUrl.searchParams;
+    const rawActorId = searchParams.get("actorId")?.trim();
 
     const parsed = auditLogsExportQuerySchema.safeParse({
       entityType: searchParams.get("entityType") ?? undefined,
       action: searchParams.get("action") ?? undefined,
-      actorId: searchParams.get("actorId") ?? undefined,
+      actorId: rawActorId ? rawActorId : undefined,
       search: searchParams.get("search") ?? undefined,
     });
 
@@ -40,14 +42,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const csv = await generateAuditLogsCsv(parsed.data);
+    const csvStream = streamAuditLogsCsv(parsed.data);
 
-    return new Response(csv, {
+    return new Response(csvStream, {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": 'attachment; filename="labledger-audit-logs.csv"',
         "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error: unknown) {

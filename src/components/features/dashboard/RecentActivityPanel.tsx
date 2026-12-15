@@ -73,6 +73,7 @@ function formatActivityTimestamp(date: Date): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
+    timeZone: "UTC",
   });
 }
 

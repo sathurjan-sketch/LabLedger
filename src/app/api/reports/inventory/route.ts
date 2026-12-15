@@ -5,7 +5,7 @@ import { ValidationError } from "@/lib/errors";
 import { parseBooleanParam, parseIdParam } from "@/lib/request";
 import { equipmentStatusSchema } from "@/lib/validations/equipment.schema";
 import {
-  generateInventoryCsv,
+  streamInventoryCsv,
   type InventoryReportFilters,
 } from "@/server/services/report.service";
 
@@ -43,14 +43,15 @@ export async function GET(request: NextRequest) {
       filters.locationId = parseIdParam(locationIdRaw, "location ID");
     }
 
-    const csv = await generateInventoryCsv(filters);
+    const csvStream = streamInventoryCsv(filters);
 
-    return new Response(csv, {
+    return new Response(csvStream, {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": 'attachment; filename="labledger-inventory.csv"',
         "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error: unknown) {

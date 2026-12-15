@@ -44,4 +44,22 @@ describe("QR code generator (src/lib/qr.ts)", () => {
     expect(result.qrSvg).toContain("<svg");
     expect(result.qrSvg).toContain("</svg>");
   });
+
+  it("skips SVG or PNG generation when a single format is requested", async () => {
+    const pngOnly = await generateEquipmentQr(
+      "eq_png",
+      "https://lab-ledger-jet.vercel.app",
+      { format: "png" }
+    );
+    expect(pngOnly.qrDataUrl.startsWith("data:image/png;base64,")).toBe(true);
+    expect(pngOnly.qrSvg).toBe("");
+
+    const svgOnly = await generateEquipmentQr(
+      "eq_svg",
+      "https://lab-ledger-jet.vercel.app",
+      { format: "svg" }
+    );
+    expect(svgOnly.qrDataUrl).toBe("");
+    expect(svgOnly.qrSvg).toContain("<svg");
+  });
 });

@@ -42,7 +42,9 @@ export default async function EquipmentPrintPage({
     throw error;
   }
 
-  const qrResult = await generateEquipmentQr(equipment.id);
+  const qrResult = await generateEquipmentQr(equipment.id, undefined, {
+    format: "png",
+  });
 
   return (
     <div className="mx-auto max-w-xl space-y-6 print:m-0 print:max-w-none print:space-y-0">
