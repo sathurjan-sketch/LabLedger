@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { created, handleApiError, ok } from "@/lib/api-response";
 import { requireRole, requireUser } from "@/lib/auth";
-import { ValidationError } from "@/lib/errors";
+import { parseJsonBody } from "@/lib/request";
 import { createCategorySchema } from "@/lib/validations/taxonomy.schema";
 import {
   createCategory,
@@ -21,20 +21,9 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const admin = await requireRole("ADMIN");
+    const input = await parseJsonBody(request, createCategorySchema);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError("Invalid JSON request body.");
-    }
-
-    const parsed = createCategorySchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError("Validation failed.", parsed.error.flatten());
-    }
-
-    const category = await createCategory(admin.id, parsed.data);
+    const category = await createCategory(admin.id, input);
     return created(category);
   } catch (error: unknown) {
     return handleApiError(error);

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { created, handleApiError, ok } from "@/lib/api-response";
 import { requireUser } from "@/lib/auth";
 import { ValidationError } from "@/lib/errors";
+import { parseJsonBody } from "@/lib/request";
 import {
   createDamageReportSchema,
   damageReportFilterSchema,
@@ -45,22 +46,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
-
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError("Invalid JSON request body.");
-    }
-
-    const parsed = createDamageReportSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError("Validation failed.", parsed.error.flatten());
-    }
+    const input = await parseJsonBody(request, createDamageReportSchema);
 
     const report = await createDamageReport(
       { id: user.id, role: user.role },
-      parsed.data
+      input
     );
     return created(report);
   } catch (error: unknown) {

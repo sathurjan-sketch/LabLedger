@@ -48,7 +48,17 @@ export type MaintenanceTransactionClient = Pick<
   Prisma.TransactionClient,
   "damageReport" | "equipment"
 > &
+  Partial<Pick<Prisma.TransactionClient, "$queryRaw">> &
   AuditDbClient;
+
+async function lockEquipmentRow(
+  tx: MaintenanceTransactionClient,
+  equipmentId: string
+): Promise<void> {
+  if (typeof tx.$queryRaw === "function") {
+    await tx.$queryRaw`SELECT id FROM "Equipment" WHERE id = ${equipmentId} FOR UPDATE`;
+  }
+}
 
 export interface MaintenanceDbClient {
   damageReport: Pick<
@@ -147,6 +157,7 @@ export async function createDamageReport(
   const staffSubmission = isLabStaff(actor.role);
 
   const createdReport = await client.$transaction(async (tx) => {
+    await lockEquipmentRow(tx, input.equipmentId);
     const equipment = await tx.equipment.findUnique({
       where: { id: input.equipmentId },
     });
@@ -216,6 +227,8 @@ export async function verifyDamageReport(
     if (!existing) {
       throw new NotFoundError("Damage report not found.");
     }
+
+    await lockEquipmentRow(tx, existing.equipmentId);
 
     if (existing.status === "RESOLVED") {
       throw new ConflictError("Resolved damage reports cannot be re-verified.");
@@ -287,6 +300,8 @@ export async function resolveDamageReport(
     if (!existing) {
       throw new NotFoundError("Damage report not found.");
     }
+
+    await lockEquipmentRow(tx, existing.equipmentId);
 
     if (existing.status === "RESOLVED") {
       throw new ConflictError("Damage report is already resolved.");

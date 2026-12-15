@@ -403,17 +403,8 @@ export interface DemoResetDbClient {
     }) => Promise<unknown>;
   };
   auditLog: {
-    upsert: (args: {
-      where: { id: string };
-      update: {
-        actorId: string;
-        action: string;
-        entityType: string;
-        entityId: string;
-        metadata: Prisma.InputJsonValue;
-        createdAt: Date;
-      };
-      create: {
+    createMany: (args: {
+      data: Array<{
         id: string;
         actorId: string;
         action: string;
@@ -421,7 +412,8 @@ export interface DemoResetDbClient {
         entityId: string;
         metadata: Prisma.InputJsonValue;
         createdAt: Date;
-      };
+      }>;
+      skipDuplicates?: boolean;
     }) => Promise<unknown>;
     create: (args: {
       data: {
@@ -962,20 +954,10 @@ export async function seedDemoDataset(
     },
   ];
 
-  for (const log of auditSeeds) {
-    await client.auditLog.upsert({
-      where: { id: log.id },
-      update: {
-        actorId: log.actorId,
-        action: log.action,
-        entityType: log.entityType,
-        entityId: log.entityId,
-        metadata: log.metadata,
-        createdAt: log.createdAt,
-      },
-      create: log,
-    });
-  }
+  await client.auditLog.createMany({
+    data: [...auditSeeds],
+    skipDuplicates: true,
+  });
 
   const result: DemoResetResult = {
     usersRestored: DEMO_ACCOUNTS.length,

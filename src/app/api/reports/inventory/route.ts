@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { handleApiError } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
 import { ValidationError } from "@/lib/errors";
+import { parseBooleanParam, parseIdParam } from "@/lib/request";
 import { equipmentStatusSchema } from "@/lib/validations/equipment.schema";
 import {
   generateInventoryCsv,
@@ -15,15 +16,12 @@ export async function GET(request: NextRequest) {
 
     const filters: InventoryReportFilters = {};
 
-    const includeArchivedRaw = searchParams.get("includeArchived");
-    if (includeArchivedRaw !== null && includeArchivedRaw.trim() !== "") {
-      if (includeArchivedRaw === "true") {
-        filters.includeArchived = true;
-      } else if (includeArchivedRaw === "false") {
-        filters.includeArchived = false;
-      } else {
-        throw new ValidationError("Invalid includeArchived parameter.");
-      }
+    const includeArchived = parseBooleanParam(
+      searchParams.get("includeArchived"),
+      "includeArchived"
+    );
+    if (includeArchived !== undefined) {
+      filters.includeArchived = includeArchived;
     }
 
     const statusRaw = searchParams.get("status");
@@ -37,12 +35,12 @@ export async function GET(request: NextRequest) {
 
     const categoryIdRaw = searchParams.get("categoryId")?.trim();
     if (categoryIdRaw) {
-      filters.categoryId = categoryIdRaw;
+      filters.categoryId = parseIdParam(categoryIdRaw, "category ID");
     }
 
     const locationIdRaw = searchParams.get("locationId")?.trim();
     if (locationIdRaw) {
-      filters.locationId = locationIdRaw;
+      filters.locationId = parseIdParam(locationIdRaw, "location ID");
     }
 
     const csv = await generateInventoryCsv(filters);

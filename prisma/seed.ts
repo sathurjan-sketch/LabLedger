@@ -50,6 +50,16 @@ function formatClerkError(status: number, payload: unknown): string {
   return `Clerk API HTTP ${status}`;
 }
 
+function resolveDemoPassword(account: DemoAccountSpec): string {
+  const envMap: Readonly<Record<DemoAccountKey, string | undefined>> = {
+    admin: process.env.DEMO_ADMIN_PASSWORD,
+    assistant: process.env.DEMO_STAFF_PASSWORD,
+    student: process.env.DEMO_STUDENT_PASSWORD,
+  };
+  const fromEnv = envMap[account.key]?.trim();
+  return fromEnv && fromEnv.length > 0 ? fromEnv : account.password;
+}
+
 async function ensureClerkDemoUser(
   account: DemoAccountSpec,
   clerkSecretKey: string | undefined
@@ -67,9 +77,11 @@ async function ensureClerkDemoUser(
   const lookupUrl = `https://api.clerk.com/v1/users?email_address=${encodeURIComponent(
     account.email
   )}`;
+  const password = resolveDemoPassword(account);
   const lookupResponse = await fetch(lookupUrl, {
     method: "GET",
     headers,
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!lookupResponse.ok) {
@@ -94,9 +106,10 @@ async function ensureClerkDemoUser(
         body: JSON.stringify({
           first_name: account.firstName,
           last_name: account.lastName,
-          password: account.password,
+          password,
           skip_password_checks: true,
         }),
+        signal: AbortSignal.timeout(15_000),
       }
     );
 
@@ -118,11 +131,12 @@ async function ensureClerkDemoUser(
     headers,
     body: JSON.stringify({
       email_address: [account.email],
-      password: account.password,
+      password,
       first_name: account.firstName,
       last_name: account.lastName,
       skip_password_checks: true,
     }),
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!createResponse.ok) {

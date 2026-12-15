@@ -1,9 +1,12 @@
 import type { NextRequest } from "next/server";
 import { handleApiError, ok } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
-import { ValidationError } from "@/lib/errors";
+import { parseIdParam, parseJsonBody } from "@/lib/request";
 import { updateUserAdminSchema } from "@/lib/validations/user.schema";
-import { updateUserByAdmin } from "@/server/services/user.service";
+import {
+  toPublicUser,
+  updateUserByAdmin,
+} from "@/server/services/user.service";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -12,22 +15,12 @@ interface RouteContext {
 export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const admin = await requireRole("ADMIN");
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "user ID");
+    const input = await parseJsonBody(request, updateUserAdminSchema);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError("Invalid JSON request body.");
-    }
-
-    const parsed = updateUserAdminSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError("Validation failed.", parsed.error.flatten());
-    }
-
-    const updatedUser = await updateUserByAdmin(admin.id, id, parsed.data);
-    return ok(updatedUser);
+    const updatedUser = await updateUserByAdmin(admin.id, id, input);
+    return ok(toPublicUser(updatedUser));
   } catch (error: unknown) {
     return handleApiError(error);
   }

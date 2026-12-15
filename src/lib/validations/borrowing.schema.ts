@@ -34,6 +34,7 @@ export const createBorrowRequestSchema = z
     }),
     purpose: optionalTrimmedString(500, "Purpose"),
   })
+  .strict()
   .superRefine((data, ctx) => {
     const nowMs = Date.now();
     const dueMs = data.dueDate.getTime();
@@ -56,19 +57,22 @@ export const createBorrowRequestSchema = z
     }
   });
 
-export const rejectBorrowRequestSchema = z.object({
-  rejectionReason: z
-    .string()
-    .trim()
-    .min(2, "Rejection reason must be at least 2 characters.")
-    .max(500, "Rejection reason must be at most 500 characters."),
-});
+export const rejectBorrowRequestSchema = z
+  .object({
+    rejectionReason: z
+      .string()
+      .trim()
+      .min(2, "Rejection reason must be at least 2 characters.")
+      .max(500, "Rejection reason must be at most 500 characters."),
+  })
+  .strict();
 
 export const returnBorrowRequestSchema = z
   .object({
     returnCondition: returnConditionSchema,
     returnNotes: optionalTrimmedString(500, "Return notes"),
   })
+  .strict()
   .superRefine((data, ctx) => {
     if (
       data.returnCondition === "DAMAGED" &&

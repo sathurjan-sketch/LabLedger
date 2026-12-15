@@ -1,47 +1,16 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignUp } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { AuthRedirectGuard } from "@/components/features/auth/AuthRedirectGuard";
 import { BrandLogo } from "@/components/features/layout/BrandLogo";
 import { resolveSafePostAuthRedirect } from "@/lib/auth-redirect";
+import { getRequestOrigin } from "@/lib/request";
 
 export const dynamic = "force-dynamic";
 
 interface SignUpPageProps {
   searchParams: Promise<{ redirect_url?: string | string[] }>;
-}
-
-async function getRequestOrigin(): Promise<string | undefined> {
-  try {
-    const requestHeaders = await headers();
-    const rawHost =
-      requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-    if (rawHost) {
-      const host = rawHost.split(",")[0]?.trim();
-      if (host) {
-        const rawProto = requestHeaders.get("x-forwarded-proto");
-        const proto =
-          rawProto?.split(",")[0]?.trim() ||
-          (host.startsWith("localhost") || host.startsWith("127.0.0.1")
-            ? "http"
-            : "https");
-        return new URL(`${proto}://${host}`).origin;
-      }
-    }
-  } catch {
-    // Fall back to NEXT_PUBLIC_APP_URL if request headers are unavailable
-  }
-
-  if (!process.env.NEXT_PUBLIC_APP_URL) {
-    return undefined;
-  }
-  try {
-    return new URL(process.env.NEXT_PUBLIC_APP_URL).origin;
-  } catch {
-    return undefined;
-  }
 }
 
 export default async function SignUpPage({ searchParams }: SignUpPageProps) {

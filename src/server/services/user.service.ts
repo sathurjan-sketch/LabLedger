@@ -6,6 +6,7 @@ import {
   isProtectedAccountEmail,
 } from "@/lib/demo-guards";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
+import { isUniqueConstraintError } from "@/lib/prisma-errors";
 import type {
   UpdateProfileInput,
   UpdateUserAdminInput,
@@ -26,7 +27,16 @@ export type UserSyncTransactionClient = Pick<
   Prisma.TransactionClient,
   "user"
 > &
+  Partial<Pick<Prisma.TransactionClient, "$queryRaw">> &
   AuditDbClient;
+
+async function acquireAdminBootstrapLock(
+  tx: UserSyncTransactionClient
+): Promise<void> {
+  if (typeof tx.$queryRaw === "function") {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('labledger_bootstrap_admin'))`;
+  }
+}
 
 export interface UserSyncDbClient {
   user: Pick<Prisma.TransactionClient["user"], "findUnique">;
@@ -47,18 +57,36 @@ export interface SyncClerkUserOptions {
   initialAdminEmail?: string;
 }
 
+export type PublicUser = Omit<User, "clerkId">;
+
+export const PUBLIC_USER_SELECT = {
+  id: true,
+  email: true,
+  name: true,
+  role: true,
+  isActive: true,
+  createdAt: true,
+  updatedAt: true,
+} as const satisfies Prisma.UserSelect;
+
+export function toPublicUser(user: User | PublicUser): PublicUser {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    isActive: user.isActive,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
+
 export interface ListUsersFilters {
   search?: string;
   role?: Role;
   isActive?: boolean;
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-  const candidate = error as Record<string, unknown>;
-  return candidate.code === "P2002";
+  page?: number;
+  pageSize?: number;
 }
 
 function normalizeEmail(email: string): string {
@@ -90,6 +118,7 @@ export async function syncClerkUser(
       matchesInitialAdmin
     ) {
       const result = await client.$transaction(async (tx) => {
+        await acquireAdminBootstrapLock(tx);
         const current = await tx.user.findUnique({
           where: { id: existing.id },
         });
@@ -170,6 +199,7 @@ export async function syncClerkUser(
       let bootstrappedAdmin = false;
 
       if (matchesInitialAdmin) {
+        await acquireAdminBootstrapLock(tx);
         const existingAdminCount = await tx.user.count({
           where: { role: "ADMIN" },
         });
@@ -265,7 +295,7 @@ export async function updateOwnProfile(
   actorId: string,
   input: UpdateProfileInput,
   client: Pick<UserServiceDbClient, "$transaction"> = db
-): Promise<User> {
+): Promise<PublicUser> {
   const trimmedName = input.name.trim();
 
   const updated = await client.$transaction(async (tx) => {
@@ -301,13 +331,16 @@ export async function updateOwnProfile(
     return updatedUser;
   });
 
-  return updated;
+  return toPublicUser(updated);
 }
+
+const DEFAULT_USERS_PAGE_SIZE = 100;
+const MAX_USERS_PAGE_SIZE = 100;
 
 export async function listUsers(
   filters: ListUsersFilters = {},
   client: Pick<UserServiceDbClient, "user"> = db
-): Promise<User[]> {
+): Promise<PublicUser[]> {
   const where: Prisma.UserWhereInput = {};
   const trimmedSearch = filters.search?.trim();
 
@@ -326,10 +359,21 @@ export async function listUsers(
     where.isActive = filters.isActive;
   }
 
-  return client.user.findMany({
+  const page = Math.max(1, Math.trunc(filters.page ?? 1));
+  const pageSize = Math.min(
+    MAX_USERS_PAGE_SIZE,
+    Math.max(1, Math.trunc(filters.pageSize ?? DEFAULT_USERS_PAGE_SIZE))
+  );
+
+  const users = await client.user.findMany({
     where,
+    select: PUBLIC_USER_SELECT,
     orderBy: { createdAt: "desc" },
+    skip: (page - 1) * pageSize,
+    take: pageSize,
   });
+
+  return users.map(toPublicUser);
 }
 
 export async function updateUserByAdmin(
@@ -337,7 +381,7 @@ export async function updateUserByAdmin(
   targetUserId: string,
   input: UpdateUserAdminInput,
   client: Pick<UserServiceDbClient, "$transaction"> = db
-): Promise<User> {
+): Promise<PublicUser> {
   if (actorId === targetUserId) {
     throw new ForbiddenError(
       "Administrators cannot modify their own role or account status."
@@ -391,5 +435,5 @@ export async function updateUserByAdmin(
     return updatedUser;
   });
 
-  return updated;
+  return toPublicUser(updated);
 }

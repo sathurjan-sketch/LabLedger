@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { handleApiError, ok } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
-import { ValidationError } from "@/lib/errors";
+import { parseIdParam, parseJsonBody } from "@/lib/request";
 import { returnBorrowRequestSchema } from "@/lib/validations/borrowing.schema";
 import { returnBorrowRequest } from "@/server/services/borrowing.service";
 
@@ -12,21 +12,11 @@ interface RouteContext {
 async function handleReturn(request: NextRequest, context: RouteContext) {
   try {
     const staff = await requireRole("LAB_ASSISTANT");
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "borrow request ID");
+    const input = await parseJsonBody(request, returnBorrowRequestSchema);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError("Invalid JSON request body.");
-    }
-
-    const parsed = returnBorrowRequestSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError("Validation failed.", parsed.error.flatten());
-    }
-
-    const updated = await returnBorrowRequest(staff.id, id, parsed.data);
+    const updated = await returnBorrowRequest(staff.id, id, input);
     return ok(updated);
   } catch (error: unknown) {
     return handleApiError(error);

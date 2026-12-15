@@ -28,6 +28,7 @@ export interface NavbarProps {
   userEmail?: string;
   role: Role;
   counts?: SidebarCounts;
+  demoModeEnabled?: boolean;
 }
 
 const CUID_PATTERN = /^c[a-z0-9]{20,}$/i;
@@ -70,7 +71,13 @@ function resolveQrLookupTarget(rawValue: string): string {
   return `/equipment?search=${encodeURIComponent(trimmed)}`;
 }
 
-export function Navbar({ userName, userEmail, role, counts }: NavbarProps) {
+export function Navbar({
+  userName,
+  userEmail,
+  role,
+  counts,
+  demoModeEnabled = false,
+}: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -261,7 +268,7 @@ export function Navbar({ userName, userEmail, role, counts }: NavbarProps) {
         </form>
 
         <div className="flex items-center gap-2">
-          {isAdmin ? (
+          {isAdmin && demoModeEnabled ? (
             <Button
               type="button"
               size="sm"

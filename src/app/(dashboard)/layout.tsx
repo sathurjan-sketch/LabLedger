@@ -20,7 +20,9 @@ import {
 } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isDemoModeEnabled } from "@/lib/env";
 import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +77,8 @@ async function getSidebarCounts(user: User): Promise<SidebarCounts> {
       borrowings: row ? Number(row.borrowings) : 0,
       maintenance: row ? Number(row.maintenance) : 0,
     };
-  } catch {
+  } catch (error: unknown) {
+    logError("layout.sidebar_counts_failed", { userId: user.id, error });
     return {};
   }
 }
@@ -134,6 +137,7 @@ export default async function DashboardLayout({
             userEmail={user.email}
             role={user.role}
             counts={counts}
+            demoModeEnabled={isDemoModeEnabled()}
           />
           <main id="main-content" className="flex-1 p-4 sm:p-6">
             {children}

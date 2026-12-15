@@ -38,8 +38,7 @@
 │   │   │   ├── layout.tsx                        # Protected shell (sidebar, navbar, active check)
 │   │   │   ├── dashboard/page.tsx                # Role-aware KPIs & quick action queues
 │   │   │   ├── equipment/
-│   │   │   │   ├── page.tsx                      # Inventory list, search, filters, CSV export
-│   │   │   │   ├── new/page.tsx                  # Add equipment (Lab Assistant / Admin)
+│   │   │   │   ├── page.tsx                      # Inventory list, search, filters, inline create modal, CSV export
 │   │   │   │   └── [id]/
 │   │   │   │       ├── page.tsx                  # Item details, QR code, borrow/damage actions
 │   │   │   │       └── print/page.tsx            # Print-only QR label layout
@@ -84,33 +83,50 @@
 │   │   │   ├── dashboard/route.ts                # GET summary counts & queues
 │   │   │   ├── reports/
 │   │   │   │   ├── inventory/route.ts            # GET inventory CSV download (Staff)
-│   │   │   │   └── borrowings/route.ts           # GET borrowing history CSV download (Staff)
+│   │   │   │   ├── borrowings/route.ts           # GET borrowing history CSV download (Staff)
+│   │   │   │   └── audit-logs/route.ts           # GET audit log CSV download (Admin)
+│   │   │   ├── demo/
+│   │   │   │   └── reset/route.ts                # POST demo dataset reset (Admin, gated by ENABLE_DEMO_MODE)
 │   │   │   └── audit-logs/route.ts               # GET paginated audit logs (Admin)
 │   │   ├── layout.tsx
+│   │   ├── icon.svg                              # Vector favicon
+│   │   ├── apple-icon.tsx                        # Generated Apple touch icon
+│   │   ├── not-found.tsx                         # App 404 boundary
+│   │   ├── global-error.tsx                      # Global error boundary
 │   │   └── globals.css
 │   ├── components/
 │   │   ├── ui/                                   # shadcn/ui components
 │   │   └── features/
-│   │       ├── layout/                           # Sidebar, Navbar, RoleBadge, EmptyState
-│   │       ├── dashboard/                        # StatCards, OverdueList, PendingQueue
-│   │       ├── equipment/                        # EquipmentTable, EquipmentForm, QrLabelCard
-│   │       ├── borrowing/                        # BorrowDialog, BorrowTable, ReturnDialog
-│   │       ├── maintenance/                      # DamageReportDialog, MaintenanceTable
-│   │       └── admin/                            # UserRoleTable, TaxonomyManager, AuditLogTable
+│   │       ├── auth/                             # AuthRedirectGuard, DemoCredentialsPanel
+│   │       ├── layout/                           # BrandLogo, Sidebar, Navbar, AccountMenu, ClerkBridge, ClerkRuntime, RoleBadge, EmptyState, DashboardPrefetcher
+│   │       ├── dashboard/                        # CategoryAvailabilityCard, NeedsAttentionTable, RecentActivityPanel, RecentlyAddedAssetsCard
+│   │       ├── equipment/                        # EquipmentCatalog, EquipmentForm, EquipmentQrCard, EquipmentDetailActions, EquipmentStatusBadge
+│   │       ├── borrowings/                       # BorrowingManager, BorrowRequestForm, BorrowStatusBadge
+│   │       ├── maintenance/                      # MaintenanceManager, DamageReportForm, DamageStatusBadge
+│   │       ├── profile/                          # ProfileForm
+│   │       └── admin/                            # UserRoleTable, TaxonomyManager, AuditLogViewer
 │   ├── server/
 │   │   └── services/
 │   │       ├── user.service.ts                   # Clerk sync, initial admin bootstrap, RBAC updates
 │   │       ├── taxonomy.service.ts               # Categories & locations CRUD + delete guards
 │   │       ├── equipment.service.ts              # Equipment CRUD, search, archive/restore, hard-delete
-│   │       ├── qr.service.ts                     # On-demand QR generation from NEXT_PUBLIC_APP_URL
 │   │       ├── borrowing.service.ts              # Request, cancel, approve, reject, issue, return
 │   │       ├── maintenance.service.ts            # Damage reports, verification, repair resolution
-│   │       ├── dashboard.service.ts              # Role-aware aggregate counts & overdue flag helper
+│   │       ├── dashboard.service.ts              # Role-aware aggregate counts, breakdown & activity
 │   │       ├── report.service.ts                 # CSV builders with formula-injection sanitization
-│   │       └── audit.service.ts                  # Transactional audit log writer & query service
+│   │       ├── audit.service.ts                  # Transactional audit log writer & query service
+│   │       ├── demo-reset.service.ts             # Runtime demo reset wrapper
+│   │       └── demo-seed-core.ts                 # Deterministic demo dataset & seed helpers
 │   ├── lib/
 │   │   ├── db.ts                                 # Prisma client singleton
 │   │   ├── auth.ts                               # getCurrentUser(), requireUser(), requireRole()
+│   │   ├── auth-redirect.ts                      # Safe internal post-auth redirect resolver
+│   │   ├── demo-guards.ts                        # Demo/owner protection rules
+│   │   ├── env.ts                                # Zod-validated runtime env config (Phase B)
+│   │   ├── logger.ts                             # Structured JSON logger with redaction (Phase B)
+│   │   ├── request.ts                            # Bounded JSON parser, ID & origin helpers (Phase B)
+│   │   ├── prisma-errors.ts                      # Prisma error code mapping helper (Phase C)
+│   │   ├── qr.ts                                 # On-demand QR generation from NEXT_PUBLIC_APP_URL
 │   │   ├── errors.ts                             # AppError, ValidationError, ForbiddenError, NotFoundError, ConflictError
 │   │   ├── api-response.ts                       # ok(), created(), handleApiError()
 │   │   ├── csv.ts                                # CSV escaping & formula neutralization utility
@@ -121,17 +137,19 @@
 │   │       ├── equipment.schema.ts
 │   │       ├── borrowing.schema.ts
 │   │       └── maintenance.schema.ts
-│   └── types/
-│       └── index.ts                              # Shared domain types & DTOs
+│   └── middleware.ts                             # Clerk route protection, request-id & CSP headers
 ├── tests/
 │   ├── unit/                                     # Vitest service, rule & validation tests
 │   ├── integration/                              # Vitest API route handler tests
 │   └── e2e/                                      # Playwright end-to-end flow tests
-├── middleware.ts                                 # Clerk route protection
+├── .github/
+│   ├── workflows/ci.yml                          # PR/main lint, typecheck, test, build & audit CI
+│   └── dependabot.yml                            # Weekly dependency updates
 ├── .env.example
 ├── PROJECT.md
 ├── ARCHITECTURE.md
-├── RULES.md
+├── ARCHITECTURE_DESIGN.md
+├── DATABASE_DESIGN.md
 └── TASKS.md
 ```
 

@@ -97,16 +97,12 @@ function makeEquipment(
       id: VALID_CATEGORY_ID,
       name: "Oscilloscopes",
       description: null,
-      createdAt: now,
-      updatedAt: now,
     },
     location: {
       id: VALID_LOCATION_ID,
       name: "Electronics Lab A",
       building: "Engineering Hall",
       room: "201",
-      createdAt: now,
-      updatedAt: now,
     },
     ...overrides,
   };

@@ -94,7 +94,11 @@ describe("Core LabLedger end-to-end stateful workflows (T-041)", () => {
       const eq = equipmentStore.find((e) => e.id === d.equipmentId)!;
       return {
         ...d,
-        equipment: hydrateEquipment(eq),
+        equipment: {
+          ...eq,
+          category,
+          location,
+        },
         reportedBy: d.reportedById === staffUser.id ? staffUser : studentUser,
         verifiedBy: d.verifiedById ? staffUser : null,
       };

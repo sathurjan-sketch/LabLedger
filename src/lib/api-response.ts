@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AppError, type ErrorDetails } from "@/lib/errors";
+import { logError } from "@/lib/logger";
 
 export interface ApiSuccessResponse<T> {
   data: T;
@@ -9,6 +10,7 @@ export interface ApiErrorBody {
   code: string;
   message: string;
   details: ErrorDetails;
+  requestId?: string;
 }
 
 export interface ApiErrorResponse {
@@ -99,7 +101,8 @@ export function created<T>(data: T): NextResponse<ApiSuccessResponse<T>> {
 }
 
 export function handleApiError(
-  error: unknown
+  error: unknown,
+  requestId?: string
 ): NextResponse<ApiErrorResponse> {
   if (error instanceof AppError) {
     return NextResponse.json(
@@ -108,6 +111,7 @@ export function handleApiError(
           code: error.code,
           message: error.message,
           details: error.details ?? {},
+          ...(requestId ? { requestId } : {}),
         },
       },
       { status: error.statusCode }
@@ -121,11 +125,18 @@ export function handleApiError(
           code: "VALIDATION_ERROR",
           message: "Validation failed.",
           details: extractZodDetails(error),
+          ...(requestId ? { requestId } : {}),
         },
       },
       { status: 400 }
     );
   }
+
+  const resolvedRequestId = requestId ?? crypto.randomUUID();
+  logError("api.unhandled_error", {
+    requestId: resolvedRequestId,
+    error,
+  });
 
   return NextResponse.json(
     {
@@ -133,8 +144,14 @@ export function handleApiError(
         code: "INTERNAL_ERROR",
         message: "An unexpected error occurred.",
         details: {},
+        ...(requestId ? { requestId: resolvedRequestId } : {}),
       },
     },
-    { status: 500 }
+    {
+      status: 500,
+      headers: {
+        "x-request-id": resolvedRequestId,
+      },
+    }
   );
 }

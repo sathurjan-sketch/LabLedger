@@ -8,6 +8,7 @@ import {
   isDemoAccountEmail,
 } from "@/lib/demo-guards";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
+import { getPrismaErrorCode } from "@/lib/prisma-errors";
 import type {
   CreateCategoryInput,
   CreateLocationInput,
@@ -66,14 +67,6 @@ const defaultCountEquipmentByLocation = async (
   }
   return tx.equipment.count({ where: { locationId } });
 };
-
-function getPrismaErrorCode(error: unknown): string | null {
-  if (typeof error !== "object" || error === null) {
-    return null;
-  }
-  const candidate = error as Record<string, unknown>;
-  return typeof candidate.code === "string" ? candidate.code : null;
-}
 
 const TAXONOMY_CACHE_TAG = "taxonomy";
 

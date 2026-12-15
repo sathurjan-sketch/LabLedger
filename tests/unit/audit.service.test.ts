@@ -113,11 +113,14 @@ describe("recordAuditLog", () => {
       id: "audit_tx_99",
     });
 
+    const transactionSpy = vi.fn(
+      async <T>(callback: (tx: AuditDbClient) => Promise<T>): Promise<T> =>
+        callback(txClient)
+    );
     const mockDb = {
-      $transaction: vi.fn(
-        async <T>(callback: (tx: AuditDbClient) => Promise<T>): Promise<T> =>
-          callback(txClient)
-      ),
+      $transaction: async <T>(
+        callback: (tx: AuditDbClient) => Promise<T>
+      ): Promise<T> => transactionSpy(callback) as Promise<T>,
     };
 
     const createdLog = await mockDb.$transaction(async (tx) =>
@@ -130,7 +133,7 @@ describe("recordAuditLog", () => {
       })
     );
 
-    expect(mockDb.$transaction).toHaveBeenCalledTimes(1);
+    expect(transactionSpy).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledTimes(1);
     expect(createdLog.id).toBe("audit_tx_99");
     expect(createdLog.action).toBe("ARCHIVE_EQUIPMENT");

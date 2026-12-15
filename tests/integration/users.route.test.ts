@@ -22,6 +22,15 @@ vi.mock("@/server/services/user.service", () => ({
   updateOwnProfile: (...args: unknown[]) => mockUpdateOwnProfile(...args),
   listUsers: (...args: unknown[]) => mockListUsers(...args),
   updateUserByAdmin: (...args: unknown[]) => mockUpdateUserByAdmin(...args),
+  toPublicUser: (user: User) => ({
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    isActive: user.isActive,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  }),
 }));
 
 import { GET as getMe, PATCH as patchMe } from "@/app/api/users/me/route";
@@ -76,6 +85,7 @@ describe("User API Route Handlers", () => {
       expect(body.data.id).toBe(student.id);
       expect(body.data.email).toBe(student.email);
       expect(body.data.role).toBe("STUDENT");
+      expect("clerkId" in body.data).toBe(false);
     });
 
     it("returns HTTP 401 when unauthenticated", async () => {

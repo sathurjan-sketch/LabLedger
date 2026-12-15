@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { handleApiError, ok } from "@/lib/api-response";
 import { requireRole, requireUser } from "@/lib/auth";
-import { ValidationError } from "@/lib/errors";
+import { parseIdParam, parseJsonBody, verifySameOrigin } from "@/lib/request";
 import { updateEquipmentSchema } from "@/lib/validations/equipment.schema";
 import {
   deleteEquipment,
@@ -16,7 +16,8 @@ interface RouteContext {
 export async function GET(_request: NextRequest, context: RouteContext) {
   try {
     await requireUser();
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "equipment ID");
     const equipment = await getEquipmentById(id);
     return ok(equipment);
   } catch (error: unknown) {
@@ -27,31 +28,23 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const actor = await requireRole("LAB_ASSISTANT");
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "equipment ID");
+    const input = await parseJsonBody(request, updateEquipmentSchema);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError("Invalid JSON request body.");
-    }
-
-    const parsed = updateEquipmentSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError("Validation failed.", parsed.error.flatten());
-    }
-
-    const updated = await updateEquipment(actor.id, id, parsed.data);
+    const updated = await updateEquipment(actor.id, id, input);
     return ok(updated);
   } catch (error: unknown) {
     return handleApiError(error);
   }
 }
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
     const admin = await requireRole("ADMIN");
-    const { id } = await context.params;
+    verifySameOrigin(request);
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "equipment ID");
 
     await deleteEquipment(admin.id, id, { actorEmail: admin.email });
     return ok({ deleted: true, id });

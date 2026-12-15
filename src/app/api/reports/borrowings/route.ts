@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { handleApiError } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
 import { ValidationError } from "@/lib/errors";
+import { parseBooleanParam } from "@/lib/request";
 import { borrowStatusSchema } from "@/lib/validations/borrowing.schema";
 import {
   generateBorrowingsCsv,
@@ -15,15 +16,12 @@ export async function GET(request: NextRequest) {
 
     const filters: BorrowingsReportFilters = {};
 
-    const overdueOnlyRaw = searchParams.get("overdueOnly");
-    if (overdueOnlyRaw !== null && overdueOnlyRaw.trim() !== "") {
-      if (overdueOnlyRaw === "true") {
-        filters.overdueOnly = true;
-      } else if (overdueOnlyRaw === "false") {
-        filters.overdueOnly = false;
-      } else {
-        throw new ValidationError("Invalid overdueOnly parameter.");
-      }
+    const overdueOnly = parseBooleanParam(
+      searchParams.get("overdueOnly"),
+      "overdueOnly"
+    );
+    if (overdueOnly !== undefined) {
+      filters.overdueOnly = overdueOnly;
     }
 
     const statusRaw = searchParams.get("status");

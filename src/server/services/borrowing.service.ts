@@ -14,6 +14,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/lib/errors";
+import { isUniqueConstraintError } from "@/lib/prisma-errors";
 import {
   MAX_BORROW_WINDOW_MS,
   type BorrowFilterInput,
@@ -66,8 +67,17 @@ export type BorrowingTransactionClient = Pick<
   Prisma.TransactionClient,
   "borrowRequest" | "equipment"
 > &
-  Partial<Pick<Prisma.TransactionClient, "damageReport">> &
+  Partial<Pick<Prisma.TransactionClient, "damageReport" | "$queryRaw">> &
   AuditDbClient;
+
+async function lockEquipmentRow(
+  tx: BorrowingTransactionClient,
+  equipmentId: string
+): Promise<void> {
+  if (typeof tx.$queryRaw === "function") {
+    await tx.$queryRaw`SELECT id FROM "Equipment" WHERE id = ${equipmentId} FOR UPDATE`;
+  }
+}
 
 export interface BorrowingDbClient {
   borrowRequest: Pick<
@@ -197,55 +207,66 @@ export async function createBorrowRequest(
 
   const normalizedPurpose = input.purpose?.trim() || null;
 
-  const createdRequest = await client.$transaction(async (tx) => {
-    const equipment = await tx.equipment.findUnique({
-      where: { id: input.equipmentId },
-    });
-    if (!equipment) {
-      throw new NotFoundError("Equipment not found.");
-    }
+  let createdRequest: BorrowRequestWithRelations;
+  try {
+    createdRequest = await client.$transaction(async (tx) => {
+      await lockEquipmentRow(tx, input.equipmentId);
+      const equipment = await tx.equipment.findUnique({
+        where: { id: input.equipmentId },
+      });
+      if (!equipment) {
+        throw new NotFoundError("Equipment not found.");
+      }
 
-    if (equipment.isArchived || equipment.status !== "AVAILABLE") {
-      throw new ConflictError("Equipment is not available for borrowing.");
-    }
+      if (equipment.isArchived || equipment.status !== "AVAILABLE") {
+        throw new ConflictError("Equipment is not available for borrowing.");
+      }
 
-    const existingActiveRequest = await tx.borrowRequest.findFirst({
-      where: {
-        equipmentId: input.equipmentId,
-        studentId,
-        status: { in: ["PENDING", "APPROVED", "ISSUED"] },
-      },
+      const existingActiveRequest = await tx.borrowRequest.findFirst({
+        where: {
+          equipmentId: input.equipmentId,
+          studentId,
+          status: { in: ["PENDING", "APPROVED", "ISSUED"] },
+        },
+      });
+      if (existingActiveRequest) {
+        throw new ConflictError(
+          "You already have an active borrow request for this equipment."
+        );
+      }
+
+      const created = await tx.borrowRequest.create({
+        data: {
+          equipmentId: input.equipmentId,
+          studentId,
+          status: "PENDING",
+          purpose: normalizedPurpose,
+          dueDate: input.dueDate,
+        },
+        include: BORROW_INCLUDE,
+      });
+
+      await recordAuditLog(tx, {
+        actorId: studentId,
+        action: "CREATE_BORROW_REQUEST",
+        entityType: "BorrowRequest",
+        entityId: created.id,
+        metadata: {
+          equipmentId: created.equipmentId,
+          dueDate: created.dueDate.toISOString(),
+        },
+      });
+
+      return created;
     });
-    if (existingActiveRequest) {
+  } catch (error: unknown) {
+    if (isUniqueConstraintError(error)) {
       throw new ConflictError(
         "You already have an active borrow request for this equipment."
       );
     }
-
-    const created = await tx.borrowRequest.create({
-      data: {
-        equipmentId: input.equipmentId,
-        studentId,
-        status: "PENDING",
-        purpose: normalizedPurpose,
-        dueDate: input.dueDate,
-      },
-      include: BORROW_INCLUDE,
-    });
-
-    await recordAuditLog(tx, {
-      actorId: studentId,
-      action: "CREATE_BORROW_REQUEST",
-      entityType: "BorrowRequest",
-      entityId: created.id,
-      metadata: {
-        equipmentId: created.equipmentId,
-        dueDate: created.dueDate.toISOString(),
-      },
-    });
-
-    return created;
-  });
+    throw error;
+  }
 
   return createdRequest;
 }
@@ -302,61 +323,73 @@ export async function approveBorrowRequest(
 ): Promise<BorrowRequestWithRelations> {
   const client: BorrowingDbClient = options.client ?? db;
 
-  const approved = await client.$transaction(async (tx) => {
-    const existing = await tx.borrowRequest.findUnique({
-      where: { id: requestId },
-      include: { equipment: true },
+  let approved: BorrowRequestWithRelations;
+  try {
+    approved = await client.$transaction(async (tx) => {
+      const existing = await tx.borrowRequest.findUnique({
+        where: { id: requestId },
+        include: { equipment: true },
+      });
+      if (!existing) {
+        throw new NotFoundError("Borrow request not found.");
+      }
+
+      await lockEquipmentRow(tx, existing.equipmentId);
+
+      if (existing.status !== "PENDING") {
+        throw new ConflictError("Only pending borrow requests can be approved.");
+      }
+
+      if (
+        existing.equipment.isArchived ||
+        existing.equipment.status !== "AVAILABLE"
+      ) {
+        throw new ConflictError("Equipment is not available for borrowing.");
+      }
+
+      const conflictingActive = await tx.borrowRequest.findFirst({
+        where: {
+          equipmentId: existing.equipmentId,
+          status: { in: ["APPROVED", "ISSUED"] },
+          NOT: { id: requestId },
+        },
+      });
+      if (conflictingActive) {
+        throw new ConflictError(
+          "Another active approval or loan already exists for this equipment."
+        );
+      }
+
+      const updated = await tx.borrowRequest.update({
+        where: { id: requestId },
+        data: {
+          status: "APPROVED",
+          approvedById: staffId,
+        },
+        include: BORROW_INCLUDE,
+      });
+
+      await recordAuditLog(tx, {
+        actorId: staffId,
+        action: "APPROVE_BORROW_REQUEST",
+        entityType: "BorrowRequest",
+        entityId: updated.id,
+        metadata: {
+          equipmentId: updated.equipmentId,
+          studentId: updated.studentId,
+        },
+      });
+
+      return updated;
     });
-    if (!existing) {
-      throw new NotFoundError("Borrow request not found.");
-    }
-
-    if (existing.status !== "PENDING") {
-      throw new ConflictError("Only pending borrow requests can be approved.");
-    }
-
-    if (
-      existing.equipment.isArchived ||
-      existing.equipment.status !== "AVAILABLE"
-    ) {
-      throw new ConflictError("Equipment is not available for borrowing.");
-    }
-
-    const conflictingActive = await tx.borrowRequest.findFirst({
-      where: {
-        equipmentId: existing.equipmentId,
-        status: { in: ["APPROVED", "ISSUED"] },
-        NOT: { id: requestId },
-      },
-    });
-    if (conflictingActive) {
+  } catch (error: unknown) {
+    if (isUniqueConstraintError(error)) {
       throw new ConflictError(
         "Another active approval or loan already exists for this equipment."
       );
     }
-
-    const updated = await tx.borrowRequest.update({
-      where: { id: requestId },
-      data: {
-        status: "APPROVED",
-        approvedById: staffId,
-      },
-      include: BORROW_INCLUDE,
-    });
-
-    await recordAuditLog(tx, {
-      actorId: staffId,
-      action: "APPROVE_BORROW_REQUEST",
-      entityType: "BorrowRequest",
-      entityId: updated.id,
-      metadata: {
-        equipmentId: updated.equipmentId,
-        studentId: updated.studentId,
-      },
-    });
-
-    return updated;
-  });
+    throw error;
+  }
 
   return approved;
 }
@@ -418,66 +451,76 @@ export async function issueBorrowRequest(
   const client: BorrowingDbClient = options.client ?? db;
   const now = (options.now ?? (() => new Date()))();
 
-  const issued = await client.$transaction(async (tx) => {
-    const existing = await tx.borrowRequest.findUnique({
-      where: { id: requestId },
-      include: { equipment: true },
+  let issued: BorrowRequestWithRelations;
+  try {
+    issued = await client.$transaction(async (tx) => {
+      const existing = await tx.borrowRequest.findUnique({
+        where: { id: requestId },
+        include: { equipment: true },
+      });
+      if (!existing) {
+        throw new NotFoundError("Borrow request not found.");
+      }
+
+      await lockEquipmentRow(tx, existing.equipmentId);
+
+      if (existing.status !== "APPROVED") {
+        throw new ConflictError("Only approved borrow requests can be issued.");
+      }
+
+      if (
+        existing.equipment.isArchived ||
+        existing.equipment.status !== "AVAILABLE"
+      ) {
+        throw new ConflictError("Equipment is not available to be issued.");
+      }
+
+      const conflictingIssued = await tx.borrowRequest.findFirst({
+        where: {
+          equipmentId: existing.equipmentId,
+          status: "ISSUED",
+          NOT: { id: requestId },
+        },
+      });
+      if (conflictingIssued) {
+        throw new ConflictError("Equipment is already issued on another loan.");
+      }
+
+      await tx.equipment.update({
+        where: { id: existing.equipmentId },
+        data: { status: "BORROWED" },
+      });
+
+      const updated = await tx.borrowRequest.update({
+        where: { id: requestId },
+        data: {
+          status: "ISSUED",
+          issuedById: staffId,
+          issuedAt: now,
+        },
+        include: BORROW_INCLUDE,
+      });
+
+      await recordAuditLog(tx, {
+        actorId: staffId,
+        action: "ISSUE_EQUIPMENT",
+        entityType: "BorrowRequest",
+        entityId: updated.id,
+        metadata: {
+          equipmentId: updated.equipmentId,
+          studentId: updated.studentId,
+          issuedAt: now.toISOString(),
+        },
+      });
+
+      return updated;
     });
-    if (!existing) {
-      throw new NotFoundError("Borrow request not found.");
-    }
-
-    if (existing.status !== "APPROVED") {
-      throw new ConflictError("Only approved borrow requests can be issued.");
-    }
-
-    if (
-      existing.equipment.isArchived ||
-      existing.equipment.status !== "AVAILABLE"
-    ) {
-      throw new ConflictError("Equipment is not available to be issued.");
-    }
-
-    const conflictingIssued = await tx.borrowRequest.findFirst({
-      where: {
-        equipmentId: existing.equipmentId,
-        status: "ISSUED",
-        NOT: { id: requestId },
-      },
-    });
-    if (conflictingIssued) {
+  } catch (error: unknown) {
+    if (isUniqueConstraintError(error)) {
       throw new ConflictError("Equipment is already issued on another loan.");
     }
-
-    await tx.equipment.update({
-      where: { id: existing.equipmentId },
-      data: { status: "BORROWED" },
-    });
-
-    const updated = await tx.borrowRequest.update({
-      where: { id: requestId },
-      data: {
-        status: "ISSUED",
-        issuedById: staffId,
-        issuedAt: now,
-      },
-      include: BORROW_INCLUDE,
-    });
-
-    await recordAuditLog(tx, {
-      actorId: staffId,
-      action: "ISSUE_EQUIPMENT",
-      entityType: "BorrowRequest",
-      entityId: updated.id,
-      metadata: {
-        equipmentId: updated.equipmentId,
-        studentId: updated.studentId,
-        issuedAt: now.toISOString(),
-      },
-    });
-
-    return updated;
-  });
+    throw error;
+  }
 
   return issued;
 }
@@ -536,6 +579,8 @@ export async function returnBorrowRequest(
     if (!existing) {
       throw new NotFoundError("Borrow request not found.");
     }
+
+    await lockEquipmentRow(tx, existing.equipmentId);
 
     if (existing.status !== "ISSUED") {
       throw new ConflictError("Only issued equipment can be returned.");

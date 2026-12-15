@@ -18,27 +18,33 @@ function optionalTrimmedString(max: number, label: string) {
     .optional();
 }
 
-export const createDamageReportSchema = z.object({
-  equipmentId: z.string().trim().cuid("Equipment must be a valid ID."),
-  description: z
-    .string()
-    .trim()
-    .min(5, "Description must be at least 5 characters.")
-    .max(1000, "Description must be at most 1000 characters."),
-});
+export const createDamageReportSchema = z
+  .object({
+    equipmentId: z.string().trim().cuid("Equipment must be a valid ID."),
+    description: z
+      .string()
+      .trim()
+      .min(5, "Description must be at least 5 characters.")
+      .max(1000, "Description must be at most 1000 characters."),
+  })
+  .strict();
 
-export const verifyDamageReportSchema = z.object({
-  targetStatus: verifyTargetStatusSchema,
-  repairNotes: optionalTrimmedString(1000, "Repair notes"),
-});
+export const verifyDamageReportSchema = z
+  .object({
+    targetStatus: verifyTargetStatusSchema,
+    repairNotes: optionalTrimmedString(1000, "Repair notes"),
+  })
+  .strict();
 
-export const resolveDamageReportSchema = z.object({
-  repairNotes: z
-    .string()
-    .trim()
-    .min(2, "Repair notes must be at least 2 characters.")
-    .max(1000, "Repair notes must be at most 1000 characters."),
-});
+export const resolveDamageReportSchema = z
+  .object({
+    repairNotes: z
+      .string()
+      .trim()
+      .min(2, "Repair notes must be at least 2 characters.")
+      .max(1000, "Repair notes must be at most 1000 characters."),
+  })
+  .strict();
 
 export const damageReportFilterSchema = z.object({
   status: damageStatusSchema.optional(),

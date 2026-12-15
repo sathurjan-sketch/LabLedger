@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { handleApiError, ok } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
-import { ValidationError } from "@/lib/errors";
+import { parseIdParam, parseJsonBody, verifySameOrigin } from "@/lib/request";
 import { updateLocationSchema } from "@/lib/validations/taxonomy.schema";
 import {
   deleteLocation,
@@ -15,31 +15,23 @@ interface RouteContext {
 export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const admin = await requireRole("ADMIN");
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "location ID");
+    const input = await parseJsonBody(request, updateLocationSchema);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError("Invalid JSON request body.");
-    }
-
-    const parsed = updateLocationSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError("Validation failed.", parsed.error.flatten());
-    }
-
-    const updated = await updateLocation(admin.id, id, parsed.data);
+    const updated = await updateLocation(admin.id, id, input);
     return ok(updated);
   } catch (error: unknown) {
     return handleApiError(error);
   }
 }
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
     const admin = await requireRole("ADMIN");
-    const { id } = await context.params;
+    verifySameOrigin(request);
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "location ID");
 
     await deleteLocation(admin.id, id, { actorEmail: admin.email });
     return ok({ deleted: true, id });

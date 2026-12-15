@@ -77,6 +77,7 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId])
   @@index([createdAt])
+  @@index([action, createdAt])
 }
 
 model Category {
@@ -117,6 +118,7 @@ model Equipment {
   damageReports  DamageReport[]
 
   @@index([status, isArchived])
+  @@index([isArchived, createdAt])
   @@index([categoryId])
   @@index([locationId])
   @@index([name])
@@ -149,6 +151,8 @@ model BorrowRequest {
   @@index([equipmentId, status])
   @@index([studentId, status])
   @@index([status, dueDate])
+  @@index([createdAt])
+  @@index([updatedAt])
 }
 
 model DamageReport {
@@ -168,5 +172,7 @@ model DamageReport {
   verifiedBy User?     @relation("VerifiedByStaff", fields: [verifiedById], references: [id], onDelete: SetNull)
 
   @@index([equipmentId, status])
+  @@index([reportedById, status])
   @@index([status])
+  @@index([updatedAt])
 }

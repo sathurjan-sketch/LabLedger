@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { handleApiError, ok } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
-import { ValidationError } from "@/lib/errors";
+import { parseIdParam, parseJsonBody } from "@/lib/request";
 import { archiveEquipmentSchema } from "@/lib/validations/equipment.schema";
 import { archiveEquipment } from "@/server/services/equipment.service";
 
@@ -12,21 +12,11 @@ interface RouteContext {
 async function handleArchive(request: NextRequest, context: RouteContext) {
   try {
     const admin = await requireRole("ADMIN");
-    const { id } = await context.params;
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "equipment ID");
+    const input = await parseJsonBody(request, archiveEquipmentSchema);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError("Invalid JSON request body.");
-    }
-
-    const parsed = archiveEquipmentSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError("Validation failed.", parsed.error.flatten());
-    }
-
-    const updated = await archiveEquipment(admin.id, id, parsed.data, {
+    const updated = await archiveEquipment(admin.id, id, input, {
       actorEmail: admin.email,
     });
     return ok(updated);

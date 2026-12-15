@@ -1,5 +1,5 @@
 import type { User } from "@prisma/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   ApiErrorResponse,
   ApiSuccessResponse,
@@ -34,8 +34,19 @@ function makeAdminUser(): User {
 }
 
 describe("POST /api/demo/reset", () => {
+  const originalDemoFlag = process.env.ENABLE_DEMO_MODE;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.ENABLE_DEMO_MODE = "true";
+  });
+
+  afterEach(() => {
+    if (originalDemoFlag === undefined) {
+      delete process.env.ENABLE_DEMO_MODE;
+    } else {
+      process.env.ENABLE_DEMO_MODE = originalDemoFlag;
+    }
   });
 
   it("returns HTTP 401 when unauthenticated", async () => {
@@ -64,7 +75,19 @@ describe("POST /api/demo/reset", () => {
     expect(mockResetDemoDatabase).not.toHaveBeenCalled();
   });
 
-  it("resets demo dataset and returns HTTP 200 { data: { reset: true } } for ADMIN", async () => {
+  it("returns HTTP 404 when ENABLE_DEMO_MODE is disabled", async () => {
+    process.env.ENABLE_DEMO_MODE = "false";
+    mockRequireRole.mockResolvedValueOnce(makeAdminUser());
+
+    const response = await postDemoReset();
+    const body = (await response.json()) as ApiErrorResponse;
+
+    expect(response.status).toBe(404);
+    expect(body.error.code).toBe("NOT_FOUND");
+    expect(mockResetDemoDatabase).not.toHaveBeenCalled();
+  });
+
+  it("resets demo dataset and returns HTTP 200 { data: { reset: true } } for ADMIN when enabled", async () => {
     const admin = makeAdminUser();
     mockRequireRole.mockResolvedValueOnce(admin);
     mockResetDemoDatabase.mockResolvedValueOnce({

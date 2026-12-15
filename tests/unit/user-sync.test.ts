@@ -150,7 +150,7 @@ function createInMemorySyncClient(initialUsers: User[] = []): InMemoryStore {
 
   store.client = {
     user: {
-      findUnique: findUnique as UserSyncDbClient["user"]["findUnique"],
+      findUnique: findUnique as unknown as UserSyncDbClient["user"]["findUnique"],
     },
     $transaction: async <T>(
       callback: (tx: UserSyncTransactionClient) => Promise<T>

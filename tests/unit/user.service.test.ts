@@ -2,6 +2,7 @@ import type { AuditLog, Prisma, Role, User } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import {
+  PUBLIC_USER_SELECT,
   listUsers,
   updateOwnProfile,
   updateUserByAdmin,
@@ -174,9 +175,13 @@ describe("listUsers", () => {
     const result = await listUsers({}, mock.client);
 
     expect(result).toHaveLength(1);
+    expect("clerkId" in (result[0] as Record<string, unknown>)).toBe(false);
     expect(mock.spies.findMany).toHaveBeenCalledWith({
       where: {},
+      select: PUBLIC_USER_SELECT,
       orderBy: { createdAt: "desc" },
+      skip: 0,
+      take: 100,
     });
   });
 
@@ -201,7 +206,10 @@ describe("listUsers", () => {
         role: "LAB_ASSISTANT",
         isActive: true,
       },
+      select: PUBLIC_USER_SELECT,
       orderBy: { createdAt: "desc" },
+      skip: 0,
+      take: 100,
     });
   });
 
@@ -214,7 +222,10 @@ describe("listUsers", () => {
       where: {
         isActive: false,
       },
+      select: PUBLIC_USER_SELECT,
       orderBy: { createdAt: "desc" },
+      skip: 0,
+      take: 100,
     });
   });
 });

@@ -743,9 +743,11 @@ describe("resetDemoDatabase idempotent restore", () => {
         updateMany: damageUpdateMany,
       },
       auditLog: {
-        upsert: vi.fn(async (args) => {
-          auditUpserts.push(args.where.id);
-          return args.create;
+        createMany: vi.fn(async (args) => {
+          for (const row of args.data) {
+            auditUpserts.push(row.id);
+          }
+          return { count: args.data.length };
         }),
         create: vi.fn(async (args) => {
           auditCreates.push({

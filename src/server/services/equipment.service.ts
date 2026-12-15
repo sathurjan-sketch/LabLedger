@@ -12,6 +12,7 @@ import {
   isDemoAccountEmail,
 } from "@/lib/demo-guards";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
+import { getPrismaErrorCode } from "@/lib/prisma-errors";
 import type {
   ArchiveEquipmentInput,
   CreateEquipmentInput,
@@ -120,14 +121,6 @@ const defaultCountDamageReports = async (
   }
   return tx.damageReport.count({ where: { equipmentId } });
 };
-
-function getPrismaErrorCode(error: unknown): string | null {
-  if (typeof error !== "object" || error === null) {
-    return null;
-  }
-  const candidate = error as Record<string, unknown>;
-  return typeof candidate.code === "string" ? candidate.code : null;
-}
 
 export async function listEquipment(
   filters: EquipmentFilterInput,

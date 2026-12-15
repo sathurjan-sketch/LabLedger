@@ -1,4 +1,5 @@
 const DEFAULT_POST_AUTH_PATH = "/dashboard";
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/;
 
 function isDisallowedAuthDestination(path: string): boolean {
   return (
@@ -12,17 +13,36 @@ function isDisallowedAuthDestination(path: string): boolean {
   );
 }
 
+function hasUnsafePathSequence(path: string): boolean {
+  if (
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    path.includes("\\") ||
+    /%5c/i.test(path) ||
+    CONTROL_CHAR_PATTERN.test(path)
+  ) {
+    return true;
+  }
+  try {
+    const check = new URL(path, "http://internal.local");
+    return check.origin !== "http://internal.local";
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Resolves a safe internal post-authentication redirect destination.
  * Preserves explicit internal deep-links (e.g. `/equipment/[id]` from QR scans)
- * while blocking open redirects and bouncing root/auth paths directly to `/dashboard`.
+ * while blocking open redirects (including backslash/encoded variants) and
+ * bouncing root/auth paths directly to `/dashboard`.
  */
 export function resolveSafePostAuthRedirect(
   rawRedirectUrl: string | null | undefined,
   currentOrigin?: string
 ): string {
   const trimmed = rawRedirectUrl?.trim();
-  if (!trimmed) {
+  if (!trimmed || CONTROL_CHAR_PATTERN.test(trimmed)) {
     return DEFAULT_POST_AUTH_PATH;
   }
 
@@ -41,7 +61,7 @@ export function resolveSafePostAuthRedirect(
     }
   }
 
-  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) {
+  if (!candidate || hasUnsafePathSequence(candidate)) {
     return DEFAULT_POST_AUTH_PATH;
   }
 

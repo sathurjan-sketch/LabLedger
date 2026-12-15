@@ -1,16 +1,11 @@
 import QRCode from "qrcode";
-
-const DEFAULT_APP_URL = "http://localhost:3000";
+import { getValidatedAppUrl } from "@/lib/env";
 
 export function buildEquipmentUrl(
   equipmentId: string,
   baseUrl?: string
 ): string {
-  const rawBaseUrl =
-    baseUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? DEFAULT_APP_URL;
-  const normalizedBaseUrl =
-    rawBaseUrl.trim().replace(/\/+$/, "") || DEFAULT_APP_URL;
-
+  const normalizedBaseUrl = getValidatedAppUrl(baseUrl);
   return `${normalizedBaseUrl}/equipment/${equipmentId}`;
 }
 

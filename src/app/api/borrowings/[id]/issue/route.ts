@@ -1,16 +1,19 @@
 import type { NextRequest } from "next/server";
 import { handleApiError, ok } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
+import { parseIdParam, verifySameOrigin } from "@/lib/request";
 import { issueBorrowRequest } from "@/server/services/borrowing.service";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-async function handleIssue(_request: NextRequest, context: RouteContext) {
+async function handleIssue(request: NextRequest, context: RouteContext) {
   try {
     const staff = await requireRole("LAB_ASSISTANT");
-    const { id } = await context.params;
+    verifySameOrigin(request);
+    const { id: rawId } = await context.params;
+    const id = parseIdParam(rawId, "borrow request ID");
     const updated = await issueBorrowRequest(staff.id, id);
     return ok(updated);
   } catch (error: unknown) {

@@ -1,11 +1,17 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { handleApiError, ok } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
+import { isDemoModeEnabled } from "@/lib/env";
+import { NotFoundError } from "@/lib/errors";
 import { resetDemoDatabase } from "@/server/services/demo-reset.service";
 
 export async function POST() {
   try {
     const admin = await requireRole("ADMIN");
+    if (!isDemoModeEnabled()) {
+      throw new NotFoundError("Demo reset is disabled.");
+    }
+
     await resetDemoDatabase(admin.id);
 
     try {

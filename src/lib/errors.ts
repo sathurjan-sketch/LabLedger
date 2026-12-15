@@ -55,3 +55,12 @@ export class ConflictError extends AppError {
     super(message, 409, "CONFLICT", details);
   }
 }
+
+export class PayloadTooLargeError extends AppError {
+  constructor(
+    message = "Request payload exceeds the maximum allowed size.",
+    details?: ErrorDetails
+  ) {
+    super(message, 413, "PAYLOAD_TOO_LARGE", details);
+  }
+}

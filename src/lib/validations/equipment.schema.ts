@@ -48,14 +48,16 @@ function optionalNullableTrimmedString(max: number, label: string) {
 const cuidSchema = (label: string) =>
   z.string().trim().cuid(`${label} must be a valid ID.`);
 
-export const createEquipmentSchema = z.object({
-  assetCode: assetCodeSchema,
-  name: equipmentNameSchema,
-  serialNumber: optionalTrimmedString(100, "Serial number"),
-  description: optionalTrimmedString(1000, "Description"),
-  categoryId: cuidSchema("Category"),
-  locationId: cuidSchema("Location"),
-});
+export const createEquipmentSchema = z
+  .object({
+    assetCode: assetCodeSchema,
+    name: equipmentNameSchema,
+    serialNumber: optionalTrimmedString(100, "Serial number"),
+    description: optionalTrimmedString(1000, "Description"),
+    categoryId: cuidSchema("Category"),
+    locationId: cuidSchema("Location"),
+  })
+  .strict();
 
 export const updateEquipmentSchema = z
   .object({
@@ -67,6 +69,7 @@ export const updateEquipmentSchema = z
     categoryId: cuidSchema("Category").optional(),
     locationId: cuidSchema("Location").optional(),
   })
+  .strict()
   .refine(
     (data) =>
       data.assetCode !== undefined ||
@@ -81,9 +84,11 @@ export const updateEquipmentSchema = z
     }
   );
 
-export const archiveEquipmentSchema = z.object({
-  isArchived: z.boolean(),
-});
+export const archiveEquipmentSchema = z
+  .object({
+    isArchived: z.boolean(),
+  })
+  .strict();
 
 export const equipmentFilterSchema = z.object({
   search: optionalTrimmedString(120, "Search"),

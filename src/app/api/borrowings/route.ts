@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { created, handleApiError, ok } from "@/lib/api-response";
 import { requireUser } from "@/lib/auth";
 import { ValidationError } from "@/lib/errors";
+import { parseBooleanParam, parseJsonBody } from "@/lib/request";
 import {
   borrowFilterSchema,
   createBorrowRequestSchema,
@@ -15,22 +16,10 @@ export async function GET(request: NextRequest) {
   try {
     const user = await requireUser();
     const searchParams = request.nextUrl.searchParams;
-
-    const overdueOnlyRaw = searchParams.get("overdueOnly");
-    let overdueOnly: boolean | undefined;
-    if (overdueOnlyRaw !== null && overdueOnlyRaw.trim() !== "") {
-      if (overdueOnlyRaw === "true") {
-        overdueOnly = true;
-      } else if (overdueOnlyRaw === "false") {
-        overdueOnly = false;
-      } else {
-        throw new ValidationError("Invalid overdueOnly filter.", {
-          fieldErrors: {
-            overdueOnly: ["overdueOnly must be true or false."],
-          },
-        });
-      }
-    }
+    const overdueOnly = parseBooleanParam(
+      searchParams.get("overdueOnly"),
+      "overdueOnly"
+    );
 
     const rawFilters = {
       status: searchParams.get("status") || undefined,
@@ -62,20 +51,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
+    const input = await parseJsonBody(request, createBorrowRequestSchema);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      throw new ValidationError("Invalid JSON request body.");
-    }
-
-    const parsed = createBorrowRequestSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new ValidationError("Validation failed.", parsed.error.flatten());
-    }
-
-    const borrowRequest = await createBorrowRequest(user.id, parsed.data);
+    const borrowRequest = await createBorrowRequest(user.id, input);
     return created(borrowRequest);
   } catch (error: unknown) {
     return handleApiError(error);
